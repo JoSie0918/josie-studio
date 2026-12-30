@@ -1,0 +1,2235 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Josie · 放映室</title>
+<meta name="description" content="">
+<meta name="theme-color" content="#1C2342">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231C2342'/%3E%3Ccircle cx='32' cy='32' r='12' fill='%23D6F04F'/%3E%3C/svg%3E">
+<style>
+:root{
+  --sky:#CBD7EA; --paper:#FFFDF9; --ink:#1C2342; --muted:#636C8C; --line:#E4E1DA;
+  --accent:#E2434F; --lime:#D6F04F; --pearl:#F4EEE6;
+  --f-display:"Gloock","Noto Serif SC",Georgia,serif;
+  --f-cn-display:"Noto Serif SC","Songti SC","STSong",Georgia,serif;
+  --f-body:"Instrument Sans","Noto Sans SC",system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --f-hand:"Caveat","ZCOOL KuaiLe","Kaiti SC","KaiTi",cursive;
+  --f-hand-cn:"ZCOOL KuaiLe","Caveat","Kaiti SC","KaiTi",cursive;
+  --ui-fg:var(--ink); --ui-glass:rgba(255,253,249,.72);
+  color-scheme:light;
+}
+body.night{--sky:#151B36;--ui-fg:#F3F1EC;--ui-glass:rgba(28,35,66,.62)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--sky);color:var(--ink);font:14px/1.6 var(--f-body);-webkit-font-smoothing:antialiased;transition:background .8s}
+button{font:inherit;color:inherit;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:3px;border-radius:8px}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+body.hovering #gl{cursor:pointer}
+body.dragging #gl{cursor:grabbing}
+
+/* ---------- loader ---------- */
+#loader{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:radial-gradient(circle at 50% 45%,#fff 0,#F6F0E8 45%,#EDE9F1 100%);transition:opacity .8s,visibility .8s}
+#loader.done{opacity:0;visibility:hidden}
+#loader .lbrand{position:absolute;top:28px;left:0;right:0;text-align:center;font-family:var(--f-display);font-size:26px}
+#loader .lbrand span{font-family:var(--f-hand);color:var(--accent);font-size:20px;margin-left:6px;display:inline-block;transform:rotate(-6deg)}
+#loader .ring{position:relative;width:220px;height:220px}
+#loader .ring i{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;border-radius:50%;opacity:0;transform:scale(.3);transition:opacity .35s,transform .45s cubic-bezier(.3,1.6,.5,1);box-shadow:inset -3px -4px 6px rgba(0,0,0,.12),inset 3px 3px 5px rgba(255,255,255,.7)}
+#loader .ring i.on{opacity:1;transform:scale(1)}
+#loader .pct{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--f-display);font-size:46px}
+#loader .pct small{font-size:18px;color:var(--accent);margin-left:2px}
+#loader .ltxt{margin-top:22px;text-align:center;font-size:17px}
+#loader .lsub{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase;position:absolute;bottom:26px;left:0;right:0;text-align:center}
+
+/* ---------- top bar ---------- */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) 10px max(18px,env(safe-area-inset-left,0px));color:var(--ui-fg);pointer-events:none}
+.topbar>*{pointer-events:auto}
+.logo{display:flex;align-items:baseline;gap:8px;background:none;border:0;padding:0;white-space:nowrap}
+.logo b{font-family:var(--f-display);font-weight:400;font-size:28px;letter-spacing:.02em;line-height:1}
+.logo span{font-family:var(--f-hand);font-size:20px;color:var(--accent);transform:rotate(-6deg);display:inline-block}
+.nav{margin:0 auto;display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--ui-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 6px 24px rgba(28,35,66,.08);max-width:calc(100vw - 360px);overflow-x:auto;scrollbar-width:none}
+.nav::-webkit-scrollbar{display:none}
+.nav button{border:0;background:transparent;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:500;display:flex;gap:6px;align-items:baseline;white-space:nowrap;transition:background .2s,color .2s}
+.nav button small{font-size:11px;opacity:.55;letter-spacing:.04em;text-transform:uppercase}
+.nav button:hover{background:rgba(214,240,79,.55);color:var(--ink)}
+.nav button.on{background:var(--ink);color:#fff}
+body.night .nav button.on{background:var(--lime);color:var(--ink)}
+.tools{display:flex;gap:8px;align-items:center}
+.daynight{width:40px;height:40px;border-radius:50%;border:0;background:var(--ui-glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);display:grid;place-items:center;font-size:18px;transition:transform .5s cubic-bezier(.3,1.6,.5,1)}
+.daynight:hover{transform:rotate(25deg) scale(1.08)}
+
+/* ---------- hero ---------- */
+.hero{position:fixed;z-index:9;left:max(24px,env(safe-area-inset-left,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));max-width:min(470px,calc(100vw - 48px));color:var(--ui-fg);transition:opacity .5s,transform .6s cubic-bezier(.2,.9,.3,1)}
+.hero.away{opacity:0;transform:translateY(20px);pointer-events:none}
+.hero .hi{font-family:var(--f-hand-cn);font-size:20px;color:var(--accent);display:inline-block;transform:rotate(-2deg);margin-bottom:8px}
+body.night .hero .hi{color:var(--lime)}
+.hero h1{font-family:var(--f-cn-display);font-weight:900;font-size:clamp(30px,3.5vw,50px);line-height:1.12;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+.hero h1 mark{background:linear-gradient(transparent 58%,var(--lime) 58%,var(--lime) 92%,transparent 92%);color:inherit;padding:0 2px}
+body.night .hero h1 mark{color:var(--lime);background:none}
+.hero p{margin:0 0 18px;font-size:15px;line-height:1.7;opacity:.85}
+.hero .btns{display:flex;gap:10px;flex-wrap:wrap}
+.btn{border:0;border-radius:999px;padding:12px 20px;font-weight:700;font-size:14px;display:inline-flex;gap:8px;align-items:center;text-decoration:none;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s}
+.btn:hover{transform:translateY(-2px) rotate(-1deg)}
+.btn.main{background:var(--accent);color:#fff;box-shadow:0 10px 24px color-mix(in srgb,var(--accent) 40%,transparent)}
+.btn.ghost{background:var(--ui-glass);backdrop-filter:blur(10px)}
+.hint{position:fixed;z-index:10;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));font-family:var(--f-hand-cn);font-size:16px;color:var(--ui-fg);opacity:.7;transition:opacity .4s}
+.hint.away{opacity:0}
+.chatfab{position:fixed;z-index:11;right:max(22px,env(safe-area-inset-right,0px));bottom:calc(64px + env(safe-area-inset-bottom,0px));border:0;border-radius:999px;background:var(--lime);color:var(--ink);font-weight:700;padding:12px 18px;display:flex;gap:8px;align-items:center;box-shadow:0 10px 26px rgba(28,35,66,.18);transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.chatfab:hover{transform:translateY(-2px) scale(1.04)}
+.chatfab i{width:8px;height:8px;border-radius:50%;background:#2BB673;box-shadow:0 0 0 4px rgba(43,182,115,.2)}
+
+/* ---------- world labels (bubbles) ---------- */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:8}
+#labels.away .tag{opacity:0;pointer-events:none}
+.tag{position:absolute;left:0;top:0;transform:translate(-50%,-100%);transform-origin:0 0;pointer-events:auto;border:0;padding:7px 14px;border-radius:999px;background:rgba(255,253,249,.94);color:var(--ink);font-size:14px;font-weight:600;letter-spacing:.04em;white-space:nowrap;display:flex;align-items:center;box-shadow:0 3px 10px rgba(28,35,66,.13);transition:background .2s,color .2s,opacity .35s,scale .25s cubic-bezier(.3,1.6,.5,1),box-shadow .2s;will-change:translate}
+.tag::before{content:"";position:absolute;inset:-12px -10px -10px}
+.tag::after{content:"";position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:1px;z-index:-1}
+.tag .txt{display:flex;align-items:baseline;gap:6px}
+.tag small{font-family:var(--f-hand);font-size:15px;font-weight:700;color:#ffe2e4;max-width:0;overflow:hidden;opacity:0;transition:max-width .35s,opacity .25s}
+.tag:hover,.tag:focus-visible,.tag.on{background:var(--accent);color:#fff;z-index:4;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 40%,transparent)}
+.tag:hover,.tag:focus-visible{scale:1.12}
+.tag:hover small,.tag:focus-visible small,.tag.on small{max-width:140px;opacity:1}
+.bubble{position:fixed;z-index:9;left:0;top:0;pointer-events:none;font-family:var(--f-hand-cn);font-size:16px;background:var(--ink);color:#fff;padding:6px 12px;border-radius:14px;max-width:240px;text-align:center;box-shadow:0 6px 18px rgba(28,35,66,.15);transform:translate(-50%,-100%);opacity:0;transition:opacity .25s}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);border-radius:2px}
+.bubble.show{opacity:1}
+.toast{position:fixed;z-index:60;left:50%;top:calc(76px + env(safe-area-inset-top,0px));transform:translate(-50%,-10px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;max-width:calc(100vw - 40px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 2D fallback when WebGL / three.js is unavailable ---------- */
+#flat{position:fixed;inset:0;z-index:5;display:none;place-items:center;padding:100px 24px 160px}
+body.flat #flat{display:grid}
+html:has(body.flat){overflow:auto}
+body.flat{display:flex;flex-direction:column;overflow:auto}
+body.flat .hero{position:static;margin:110px auto 0;width:min(820px,calc(100% - 48px));max-width:none}
+body.flat #flat{position:static;order:1;padding:30px 24px 150px}
+body.flat #gl,body.flat #labels{display:none}
+.flatgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;width:min(820px,100%)}
+.flatgrid button{border:0;border-radius:22px;padding:26px 16px;background:var(--paper);box-shadow:0 10px 30px rgba(28,35,66,.1);display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:700;font-size:16px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.flatgrid button:hover{transform:translateY(-4px) rotate(-1deg)}
+.flatgrid button span{font-size:34px}
+.flatgrid button small{font-family:var(--f-hand);color:var(--accent);font-size:16px;font-weight:700}
+
+/* ---------- panel ---------- */
+#panel{position:fixed;z-index:15;left:50%;top:calc(84px + env(safe-area-inset-top,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));width:min(1080px,calc(100vw - 48px));translate:-50% 0;background:var(--paper);color:var(--ink);border-radius:28px;box-shadow:0 30px 80px rgba(28,35,66,.25);opacity:0;transform:translateY(30px) scale(.97) rotate(.6deg);transition:opacity .45s,transform .6s cubic-bezier(.2,.9,.2,1);display:flex;flex-direction:column;overflow:hidden}
+#panel.open{opacity:1;transform:none}
+#panel:not(.open),#panel:not(.open) *{pointer-events:none!important}
+#panel .close{position:absolute;top:18px;right:20px;z-index:5;border:0;background:var(--ink);color:#fff;height:38px;padding:0 14px 0 12px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.06em;display:flex;align-items:center;gap:8px;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+#panel .close:hover{transform:rotate(-4deg) scale(1.05)}
+#panel .close b{font-size:16px;font-weight:400}
+.pbody{overflow-y:auto;overscroll-behavior:contain;padding:46px clamp(20px,8vw,100px) 60px;flex:1;background-image:radial-gradient(rgba(28,35,66,.07) 1px,transparent 1.2px);background-size:18px 18px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:600;color:var(--muted);display:flex;gap:10px;align-items:center}
+.eyebrow::before{content:"";width:22px;height:2px;background:var(--accent)}
+.ptitle{font-family:var(--f-cn-display);font-weight:900;font-size:clamp(30px,3.4vw,44px);line-height:1.12;margin:14px 0 10px;letter-spacing:-.01em;text-wrap:balance}
+.ptitle .en{display:block;font-family:var(--f-display);font-weight:400;font-size:.66em;color:var(--accent);margin-top:6px}
+.lede{font-size:15.5px;line-height:1.8;color:#3b4262;max-width:62ch;margin:0 0 26px}
+.h3{font-family:var(--f-hand-cn);font-size:22px;margin:34px 0 14px;display:flex;align-items:center;gap:10px}
+.h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips i{font-style:normal;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px}
+@keyframes hbin{from{opacity:0;transform:translateY(18px) scale(.97)}}
+
+/* bento cards shared */
+.hb{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
+.hb>section{position:relative;grid-column:span 3;border-radius:22px;padding:20px;background:var(--hbg,#fff);border:1.5px solid rgba(28,35,66,.08);min-width:0;overflow:hidden;display:flex;flex-direction:column;gap:10px;animation:hbin .55s cubic-bezier(.2,.9,.3,1) backwards}
+.hb>section.wide{grid-column:1/-1}
+.hb>section.w2{grid-column:span 4}
+.hb>section.w1{grid-column:span 2}
+.hb>section.dark{background:var(--ink);color:#F6F3EC;border-color:transparent}
+.hb>section:nth-child(2){animation-delay:.06s}.hb>section:nth-child(3){animation-delay:.12s}.hb>section:nth-child(4){animation-delay:.18s}.hb>section:nth-child(5){animation-delay:.24s}.hb>section:nth-child(n+6){animation-delay:.3s}
+.hbh{display:flex;align-items:center;gap:10px}
+.hbh .ic{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.75);display:grid;place-items:center;flex:none}
+.hb>section.dark .hbh .ic{background:rgba(255,255,255,.1)}
+.hbh .ic svg{width:19px;height:19px}
+.hbh h4{margin:0;font-family:var(--f-cn-display);font-size:19px;font-weight:900}
+.hbh h4 small{font-family:var(--f-hand);color:var(--accent);font-size:19px;font-weight:700;margin-left:6px}
+.hb p{margin:0;font-size:13.5px;line-height:1.7;opacity:.85}
+.hb .go{margin-top:auto;align-self:flex-start;border:0;background:var(--ink);color:#fff;border-radius:999px;padding:7px 14px;font-size:12.5px;font-weight:700}
+.hb>section.dark .go{background:var(--lime);color:var(--ink)}
+
+.chat{display:flex;flex-direction:column;height:100%;min-height:420px;max-width:760px;margin:0 auto}
+.chead{display:flex;gap:12px;align-items:center;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.chead .av{width:46px;height:46px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-family:var(--f-display);font-size:22px;overflow:hidden;flex:none}
+.chead .av img{width:100%;height:100%;object-fit:cover}
+.chead b{display:block;font-size:16px}
+.chead small{color:var(--muted);display:flex;align-items:center;gap:6px}
+.chead small::before{content:"";width:7px;height:7px;border-radius:50%;background:#F5A623}
+.chead small.live::before{background:#2BB673}
+.clog{flex:1;overflow-y:auto;padding:18px 2px;display:flex;flex-direction:column;gap:12px;min-height:220px;max-height:46vh}
+.msg{max-width:80%;padding:11px 15px;border-radius:18px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;animation:hbin .35s backwards}
+.msg.me{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:6px}
+.msg.ai{align-self:flex-start;background:#fff;box-shadow:0 0 0 1.5px rgba(28,35,66,.08);border-bottom-left-radius:6px}
+.msg .gobtn{display:inline-block;margin-top:8px;border:0;background:var(--lime);border-radius:999px;padding:5px 12px;font-weight:700;font-size:12.5px}
+.sugg{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.sugg button{flex:none;border:1.5px solid var(--ink);background:none;border-radius:999px;padding:6px 12px;font-size:13px}
+.cin{display:flex;gap:8px}
+.cin input{flex:1;border:1.5px solid var(--line);border-radius:999px;padding:12px 16px;font:inherit;background:#fff;min-width:0}
+.cin button{border:0;border-radius:999px;background:var(--accent);color:#fff;font-weight:700;padding:0 20px}
+.cnote{font-size:11.5px;color:var(--muted);margin-top:8px;text-align:center}
+
+/* ---------- phones ---------- */
+@media (max-width:760px){
+  .nav{position:fixed;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:none;margin:0}
+  .nav button small{display:none}
+  .topbar{justify-content:space-between}
+  .hero{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+  .hero h1{font-size:28px}
+  .hero p{display:none}
+  .hint{display:none}
+  .chatfab{bottom:calc(76px + env(safe-area-inset-bottom,0px));padding:10px 14px}
+  .hero .btns .ghost{display:none}
+  .tag{font-size:12.5px;padding:5px 10px}
+  #panel{top:calc(64px + env(safe-area-inset-top,0px));bottom:calc(66px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);border-radius:22px}
+  #panel .close{top:12px;right:12px;width:34px;height:34px;padding:0;justify-content:center;box-shadow:0 0 0 3px var(--paper)}
+  #panel .close span{display:none}
+  .pbody{padding:30px 18px 40px}
+  .hb{grid-template-columns:1fr}
+  .hb>section,.hb>section.w2,.hb>section.w1{grid-column:1/-1}
+  .cin input{font-size:16px} /* 16px：iPhone 点进输入框不会自动放大页面 */
+}
+/* 放映室 */
+:root{--f-display:Georgia,"Times New Roman",serif;--f-cn-display:"Microsoft YaHei","PingFang SC",sans-serif;--f-body:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;--muted:#5b655f;--f-hand:Georgia,serif;--f-hand-cn:var(--f-body)}
+body{background:radial-gradient(ellipse at 68% 34%,#fffcf7,transparent 60%),linear-gradient(126deg,#fffaf0,#f2e2ca)}
+body.night{background:radial-gradient(ellipse at 68% 34%,#344550,#16252c 80%);--ui-glass:#2f4349f5}
+.topbar{padding:24px 4vw;justify-content:space-between}
+.logo{gap:9px;align-items:center}
+.logo b{font-weight:bold;font-size:32px;letter-spacing:-.065em}
+.logo span{font:600 13px var(--f-body);color:inherit;transform:none;letter-spacing:.1em;border-left:1px solid #8887;padding-left:10px}
+.logo svg{width:34px;height:34px;transform:rotate(-8deg)}
+.nav{margin:0 auto;gap:0;box-shadow:0 3px 16px #6045230c;border:1px solid #bdaa8333}
+.nav button{padding:8px clamp(9px,1.25vw,20px);font-weight:600;font-size:14px}
+.nav button small,.tag small{display:none}
+.nav button:not(.on):hover{background:#ffdda2;color:var(--ink)}
+.nav button.on:hover{background:var(--ink);color:#fff}
+.night .nav button.on:hover{background:var(--lime);color:var(--ink)}
+body::before{content:"";position:fixed;inset:0;z-index:12;background:#fff9eab5;opacity:0;transition:opacity .35s;pointer-events:none}
+body.night::before{background:#13262bcc}
+body.popen::before{opacity:1;pointer-events:auto}
+.profile figure{margin:0;position:relative}
+.profile figcaption{position:absolute;bottom:12px;right:9px;padding:3px 7px;border-radius:6px;background:#10221dba;font-size:11px;color:white}
+.flat .flatgrid button svg{display:block}
+.daynight{font-size:24px;width:44px;height:44px;box-shadow:inset 0 0 0 1px #bdaa8333}
+.hero{left:6vw;bottom:50%;translate:0 50%;width:33vw;max-width:560px;pointer-events:none}
+.hero button{pointer-events:auto}.hero.away button{pointer-events:none}
+.hero .hi,.category{font:700 12px var(--f-body);letter-spacing:.18em;transform:none;color:var(--accent)}
+.hero .hi{display:flex;gap:11px;align-items:center;margin-bottom:16px}
+.hero .hi::before{content:'';width:9px;height:9px;background:#de502b;border-radius:50%;box-shadow:0 0 0 4px #de502b21}
+.hero h1{font:normal clamp(44px,5.3vw,92px)/1.08 var(--f-display);letter-spacing:-.067em;white-space:nowrap;margin-bottom:16px}
+.hero h1 mark{font-style:italic;color:var(--accent);background:none}
+.role{font-size:clamp(16px,1.42vw,24px);letter-spacing:.04em;font-weight:700;margin-bottom:14px}
+.hero p{font-size:clamp(14px,1.08vw,18px);width:90%;max-width:26em;line-height:1.95;margin-bottom:25px}
+.btn{padding:13px 21px;justify-content:center}
+.btn.main{box-shadow:0 6px 18px #a2361c29}
+.btn.ghost{background:transparent;box-shadow:inset 0 0 0 1px #52655f66}
+.hero .btns .ghost::after{content:'↗';font-size:16px}
+.stripshots{display:flex;gap:5px;margin-top:clamp(30px,5vh,65px);position:relative;padding:12px 6px;background:#283732;width:min(90%,386px);transform:rotate(-2.5deg);box-shadow:0 9px 14px #5c3d281f;border-radius:4px}
+.stripshots::before,.stripshots::after{content:'';position:absolute;left:5px;right:5px;top:4px;height:4px;background:repeating-linear-gradient(to right,#f8efdd 0 6px,transparent 6px 13px)}
+.stripshots::after{top:auto;bottom:4px}
+.stripshots button{display:block;flex:1;min-width:0;aspect-ratio:1.57;border:0;background:none;padding:0;transition:transform .25s}
+.stripshots button:hover{transform:scale(1.12) rotate(3deg);z-index:1}
+.stripshots img{width:100%;height:100%;display:block;object-fit:cover}
+.stripshots button:first-child img{object-position:50% 36%}
+.hint{left:6vw;bottom:4vh;font-size:13px;letter-spacing:.06em;pointer-events:none}
+.chatfab{right:4vw;bottom:4vh;background:var(--ink);color:white;box-shadow:0 6px 15px #24322624}
+.chatfab svg{width:19px;height:19px;color:var(--lime)}
+.night .chatfab{background:#f1e5ca;color:#20342f}.night .chatfab svg{color:var(--accent)}
+.tag{font-size:13px;box-shadow:0 2px 7px #4e362631;background:#fffdf5;gap:6px;padding:6px 13px}
+.tag::before{inset:-4px}
+.tag .txt{gap:6px;align-items:center}
+.tag .txt::before{content:'';width:6px;height:6px;border-radius:9px;background:#d54e2b}
+.tag:hover .txt::before,.tag.on .txt::before{background:var(--lime)}
+body.flat .hero{translate:none;width:min(820px,90%)}
+.flat .stripshots,.flat .hint,.popen .chatfab{display:none}
+body.flat #flat{place-items:center}
+.flatgrid button{color:var(--ink)}
+@media(max-width:1080px) and (min-width:761px){
+  .hero{left:4vw;width:34vw}.nav{max-width:calc(100vw - 255px)}.nav button{padding:8px 9px;font-size:13px}
+  .btn{padding:11px 14px;font-size:13px}
+  .hero p{width:95%}.tag{font-size:12px;padding:5px 9px}
+}
+@media(max-height:640px){.stripshots{display:none}.topbar{padding-top:12px}.hint{display:none}}
+@media(max-width:760px){
+  .topbar{padding:calc(12px + env(safe-area-inset-top)) 18px 0}
+  .nav{bottom:calc(8px + env(safe-area-inset-bottom));left:8px;right:8px;background:var(--ui-glass);padding:4px}
+  .nav button{font-size:12px;padding:10px 9px;flex:1;justify-content:center}
+  .daynight{width:38px;height:38px}.logo b{font-size:26px}.logo svg{width:28px}.logo span{font-size:12px}
+  .hero{left:6vw;bottom:calc(80px + env(safe-area-inset-bottom));translate:none;width:88vw}
+  .hero .hi{font-size:10px;margin-bottom:7px}.hero h1{font-size:clamp(40px,12vw,58px);margin-bottom:8px}
+  .role{font-size:15px;margin-bottom:15px}.hero .btns .ghost{display:flex}
+  .stripshots,.hero p{display:none}
+  .btn{font-size:13px;padding:11px 15px}
+  .chatfab{right:70px;bottom:auto;top:calc(13px + env(safe-area-inset-top));font-size:12px;padding:8px 12px;background:var(--ui-glass);color:var(--ui-fg);gap:6px}
+  .chatfab svg{color:var(--accent);width:15px}
+  .tag{padding:5px 9px;font-size:12px}.tag .txt{gap:4px}.tag .txt::before{width:4px;height:4px}
+}
+@media(max-width:760px) and (max-height:695px){.hero .hi{display:none}.hero h1{font-size:35px}.role{font-size:13px;margin-bottom:11px}.hero{bottom:68px}}
+@media(max-height:510px) and (orientation:landscape){.hero{bottom:76px;width:36vw}.hero p,.hero .hi,.hero .btns .ghost{display:none}.hero h1{font-size:34px}.hero .role{font-size:13px}.topbar{padding-top:8px}}
+
+
+/* 作品浏览与本地播放器 */
+.pbody{padding:clamp(28px,4vw,50px) clamp(24px,5.4vw,76px) 60px;background-image:none}
+.eyebrow{font:700 12px var(--f-body);letter-spacing:.19em;color:var(--accent)}
+.ptitle{font-size:clamp(26px,3.1vw,38px);margin:13px 0 22px;letter-spacing:-.04em}
+.lede{color:#56645f;font-size:15px;line-height:1.8;max-width:52em;margin:-7px 0 22px}
+#panel h3{font-size:24px;margin:0 0 10px;line-height:1.45}
+#panel h4{font-size:18px;margin:0 0 6px}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.pick button{border:1px solid #26383435;background:transparent;padding:9px 19px;border-radius:28px;font-size:14px}
+.pick [aria-pressed=true],.pick button:hover{background:var(--ink);color:#fff}
+.cinema{display:grid;grid-template-columns:minmax(0,1.36fr) minmax(0,1fr);align-items:center;gap:28px;border-radius:22px;background:#f4ecdd;padding:24px}
+.cinema.vertical{grid-template-columns:clamp(225px,29%,280px) 1fr;background:#e5eee9;gap:5%}
+.player,.screen{width:100%;position:relative;min-width:0;aspect-ratio:16/9;overflow:hidden;background:#14191b;border-radius:14px;display:block}
+.screen{border:0;padding:0;height:100%}
+.screen span{position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#fffdf6e8;color:var(--accent);transition:scale .2s}
+.screen span svg{width:24px;height:24px}
+.screen:hover span{scale:1.1}
+.player img,.player video{width:100%;height:100%;display:block;object-fit:contain}
+.vertical .player,.vertical .screen{aspect-ratio:9/16}
+.category{font-size:12px;margin-bottom:8px}
+.synopsis p,.documentary p,.collection p,.behind p,.profile p,.journey p{font-size:15px;line-height:1.88;margin:0 0 14px;color:#41524d}
+.episodes{display:grid;gap:7px;margin-top:16px}
+.ep{display:flex;gap:8px;align-items:center;text-align:left;padding:12px 14px;color:var(--ink);background:#fffc;border:0;border-radius:12px;font-weight:600}
+.ep time{font:13px Consolas,monospace;margin-left:auto}
+.ep[aria-pressed=true]{background:var(--ink);color:#fffbf2}
+.ep[aria-pressed=true] svg{color:var(--lime)}
+.ep:hover{outline:1px solid var(--ink)}
+details{margin-top:17px}summary{cursor:pointer;color:var(--accent);font-weight:bold}
+blockquote{margin:10px 0 0;padding-left:15px;border-left:3px solid #b7c9c1;line-height:1.85}blockquote footer{margin-top:7px;font-size:12px}
+.behind{margin-top:26px}.behind p{max-width:54em}
+.documentary{padding:clamp(32px,6vw,72px);border-radius:18px;background:#f2e5ca;max-width:720px}
+.documentary p{max-width:30em;font-size:17px}.documentary small{color:var(--accent);display:block;margin-top:32px}
+.collection{padding-top:4px}
+.thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 16px;margin-top:20px}
+.thumbs button{display:flex;flex-direction:column;gap:9px;padding:0;align-items:flex-start;text-align:left;background:none;border:0;cursor:zoom-in;font-size:13px;line-height:1.6}
+.thumbs img{display:block;width:100%;border-radius:12px;aspect-ratio:9/16;background:#eee6da;object-fit:contain;transition:transform .3s}
+.thumbs button:hover img{transform:translateY(-4px)}
+.thumbs.notes img{aspect-ratio:1.6;background:#ebebe6}
+.thumbs.design img{aspect-ratio:3/4;background:#f1eee8}
+.thumbs.design:has(button:nth-child(4)){grid-template-columns:repeat(4,minmax(0,1fr))}
+.thumbs.design:has(button:nth-child(4)) img{aspect-ratio:1/2.3;object-position:top}
+#lightbox{padding:0;border:0;width:100%;height:100%;max-width:none;max-height:none;background:#111918f2;color:#fff}
+#lightbox::backdrop{background:#151917cc}
+#lightbox[open]{display:grid;grid-template-rows:64px minmax(0,1fr) auto}
+#lightbox .bar{display:flex;gap:12px;align-items:center;justify-content:center;grid-row:1}
+.bar button{border:1px solid #ffffff40;border-radius:32px;min-width:38px;min-height:38px;padding:7px 14px;background:#ffffff19;font-weight:600}
+.bar button:hover{background:#ffffff36}
+#lightbox p{text-align:center;font-size:14px;margin:14px 10px 18px}
+.frame{overflow:auto;overscroll-behavior:contain}
+.frame img{display:block;width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+.frame.zoom img{width:auto;height:auto;min-width:100%;margin:auto;cursor:zoom-out}
+.profile,.journey{display:grid;grid-template-columns:1fr 1fr;gap:30px}
+.profile aside,.postcard{padding:20px;background:#f4ead8;border-radius:20px;align-self:start}
+.profile img{width:100%;border-radius:11px}.profile dl{display:grid;grid-template-columns:auto 1fr;gap:12px 20px}.profile dt{color:var(--muted)}.profile dd{margin:0}
+.profile p{font-size:17px;margin-bottom:20px;line-height:2}.profile-links,.kit{display:flex;flex-wrap:wrap;gap:8px}
+.kit span{font-size:12px;border-radius:25px;padding:4px 10px;background:var(--paper)}
+.journey section{background:#e4ede6;border-radius:20px;padding:25px}
+.journey section+section{background:#f6ebd6}
+.journey article{padding:14px 0 4px;border-top:1px solid #2638341c}
+.journey small{color:var(--accent);font-size:13px}
+.journey p{font-size:14px;margin-bottom:10px}
+.postcard{max-width:630px;padding:clamp(26px,5vw,56px);background:linear-gradient(145deg,#eee4c9,#f5d398)}
+.postcard strong{display:block;font:italic 52px var(--f-display);margin:16px 0 25px;user-select:all}
+.postcard footer{font:italic 20px var(--f-display);text-align:right;margin-top:40px}
+[data-w=strings]{margin-top:8px;background:repeating-linear-gradient(90deg,#846145 0 12%,#c39d74 12% 12.4%);border-radius:12px;overflow:hidden}
+[data-w=strings] button{display:flex;align-items:center;gap:16px;width:100%;height:35px;background:none;border:0;font:15px Consolas,monospace;padding:0 0 0 14px}
+[data-w=strings] button::after{content:'';flex:1;background:#fff3ce;height:var(--wire);box-shadow:0 3px 3px #251d1699}
+[data-w=strings] button:hover{background:#ffffff25}.pluck::after{animation:twang .17s ease-in-out alternate 4}
+@keyframes twang{0%{transform:translateY(-4px)}100%{transform:translateY(3px)}}
+.hb>section.dark .hbh small{color:#ffdb93}
+.sugg{flex-wrap:wrap}.sugg button{font-size:12px}
+.clog{min-height:160px}
+@media(max-width:760px){
+  .pbody{padding:26px 16px 40px}.ptitle{margin:12px 0 18px;font-size:26px}
+  .pick{gap:6px;margin-bottom:14px}.pick button{padding:7px 10px;font-size:12px}
+  .cinema,.cinema.vertical,.profile,.journey{grid-template-columns:minmax(0,1fr);padding:14px;gap:18px}
+  .profile,.journey{padding:0}.vertical .player{max-width:205px;margin:auto}
+  .thumbs,.thumbs.design:has(button:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .thumbs button{font-size:12px}.synopsis p,.profile p,.behind p,.collection p{font-size:14px}
+  .chat{height:100%;min-height:410px}.sugg{gap:5px}.sugg button{padding:5px 8px}
+  .postcard strong{font-size:38px}.chead b{font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0s!important;animation:none!important}}
+@media(max-width:760px){.nav button{padding-inline:6px}.nav{border-radius:19px}.tag{font-size:11.5px;padding:5px 7px}}
+@media(max-width:760px) and (min-height:780px){body:not(.flat) .hero p{display:block;margin:0 0 14px;width:100%;max-width:30em;font-size:13px;line-height:1.7}}
+@media(max-width:359px){.nav button{font-size:11px;padding-inline:4px}.logo span{display:none}}
+@media(min-width:761px) and (max-height:510px){.hero{translate:0 50%;bottom:45%}}
+.night .hero .ghost{box-shadow:inset 0 0 0 1px #fff7}
+#nav{scrollbar-width:none}
+#panel:not(.open){visibility:hidden}
+#panel .close:focus-visible{outline:3px solid var(--accent)}
+#gl{touch-action:none}
+
+/* Language and appearance share the same top bar on every screen. */
+.tools{flex:none}
+.language{height:44px;min-width:76px;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:24px;background:var(--ui-glass);box-shadow:inset 0 0 0 1px #bdaa8333;backdrop-filter:blur(14px);font:700 13px var(--f-body)}
+.language svg{width:17px;height:17px}
+.language:hover{background:#ffdda2;color:var(--ink)}
+.language:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+:lang(en) .logo span{letter-spacing:.01em}
+html[lang=en] .role{letter-spacing:0}
+html[lang=en] .flatgrid small,.hbh small:empty{display:none}
+html[lang=en] .hero p{line-height:1.65}
+html[lang=en] .ptitle{line-height:1.14;text-wrap:balance;padding-right:42px}
+html[lang=en] .tag{letter-spacing:0}
+html[lang=en] .nav button{padding-inline:clamp(7px,.95vw,16px)}
+@media(min-width:761px) and (max-width:1130px){
+  .logo span{display:none}
+  .topbar{padding-inline:2vw;gap:8px}
+  .nav{max-width:none}
+  .language{min-width:48px}
+  .language svg{display:none}
+  html[lang=en] .nav button{padding-inline:6px;font-size:13px}
+  html[lang=en] .hero .btn{padding-inline:12px}
+}
+@media(max-width:760px){
+  .language{height:38px;min-width:46px;font-size:12px}
+  .language svg{display:none}
+  .chatfab{right:119px}
+  .nav{max-width:none}
+  html[lang=en] .nav button{padding-inline:7px}
+  html[lang=en] .role{font-size:clamp(12px,3.8vw,15px)}
+  html[lang=en] .ptitle{padding-right:18px}
+}
+@media(max-width:470px){.logo span{display:none}}
+@media(max-width:340px){.chatfab span{display:none}.chatfab{padding:9px 11px}}
+html[lang=en]{--f-body:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;--f-cn-display:var(--f-body)}
+html[lang=en] .tag .txt{font-weight:650}
+@media(max-width:575px) and (orientation:portrait){
+  html[lang=en] .nav{display:grid;grid-template-columns:1fr 1.25fr 1fr 1.4fr;border-radius:20px;row-gap:1px}
+  html[lang=en] .nav button{padding:6px 1px;align-items:center;font-size:clamp(11px,3.2vw,13px)}
+  html[lang=en] #panel{bottom:calc(92px + env(safe-area-inset-bottom))}
+  html[lang=en] body:not(.flat) .hero{bottom:calc(98px + env(safe-area-inset-bottom))}
+}
+@media(max-width:369px) and (orientation:portrait){
+  html[lang=zh-CN] .nav{display:grid;grid-template-columns:repeat(4,1fr);border-radius:20px;row-gap:1px}
+  html[lang=zh-CN] .nav button{padding:6px 1px;align-items:center;font-size:12px}
+  html[lang=zh-CN] #panel{bottom:calc(92px + env(safe-area-inset-bottom))}
+  html[lang=zh-CN] body:not(.flat) .hero{bottom:calc(98px + env(safe-area-inset-bottom))}
+}
+@media(min-width:761px) and (max-width:850px){
+  html[lang=en] .nav button{font-size:12px;padding-inline:5px}
+}
+@media(min-width:1131px) and (max-width:1250px){
+  html[lang=en] .nav button{padding-inline:9px}
+}
+
+/* Opening titles, documentary, and profile */
+#feature{display:flex;align-items:center;gap:10px;padding:5px 0;border:0;background:none;max-width:100%;margin-top:13px;font-size:14px;white-space:nowrap}
+#feature[hidden]{display:none}
+#feature span{border:1px solid currentColor;padding:1px 6px;font-size:11px;color:var(--accent);border-radius:5px;font-weight:700}
+#feature time{font-size:12px;font-variant-numeric:tabular-nums;opacity:.75}
+#feature svg{width:12px;height:12px;color:var(--accent);transition:transform .2s}
+#feature:hover svg{transform:translateX(3px)}
+#feature:hover b{text-decoration:underline;text-underline-offset:4px}
+.night #feature span,.night #feature svg{color:var(--lime)}
+.stripshots{margin-top:clamp(16px,2.8vh,35px)}
+.stripshots button:last-child{flex:1.27;aspect-ratio:2}
+.stripshots button:last-child img{object-position:center top}
+.profile aside{text-align:left}
+.profile figure{max-width:246px;margin:0 auto 22px;background:#fff;border:6px solid #fff;border-radius:6px;box-shadow:0 5px 16px #53371814;transform:rotate(1.5deg)}
+.profile img{display:block;height:auto;border-radius:2px}
+.profile .portrait-fallback{display:grid;place-items:center;aspect-ratio:291/286;background:var(--paper);font:48px var(--f-display);color:var(--accent)}
+.journey small{display:block;padding-bottom:4px;font-weight:600}
+#panel .journey h4{font-size:17px;line-height:1.5}
+.journey .kit{margin-top:6px}
+.journey .job-num{font-variant-numeric:tabular-nums;color:var(--accent);font-size:15px}
+.journey .job-role{display:inline-block;color:#a9381d;font-size:14px;font-weight:650}
+html[lang=en] .journey .job-role{display:block;margin-top:3px}
+@media(max-width:420px){.journey section{padding:18px}#panel .journey h4.job{font-size:16px}}
+@media(max-width:465px),(min-width:761px) and (max-width:1030px){
+  .journey .job-role{display:block;margin-top:3px}
+  html[lang=zh-CN] .journey .job+p{text-wrap:balance}
+}
+@media(max-width:350px){#panel .journey h4.job{font-size:15px}}
+.cinema.with-poster{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(0,1fr);grid-template-rows:auto auto;gap:18px 28px;align-items:start;background:#f1e9d9}
+.with-poster .player{grid-row:1;grid-column:1}
+.with-poster .synopsis{grid-row:2;grid-column:1}
+.with-poster .film-print{display:block;margin:0;grid-column:2;grid-row:1/3;align-self:center}
+.film-print button{width:100%;text-align:center;align-items:center;font-size:12px;color:var(--muted)}
+.film-print img{aspect-ratio:1055/1491;border-radius:4px;box-shadow:0 6px 16px #482b1b29}
+.film-print button span::after{content:"　＋";font-weight:700;color:var(--accent)}
+.with-poster .ep{max-width:100%}
+@media(max-width:760px){
+  .cinema.with-poster{display:flex;flex-direction:column;gap:16px;padding:14px;align-items:stretch}
+  .with-poster .film-print{width:min(94%,310px);margin-top:8px}
+  .profile figure{max-width:205px}
+  #feature{margin-top:9px;gap:8px;font-size:13px;padding:4px 0}
+}
+@media(max-width:760px) and (max-height:835px){body:not(.flat) .hero p{display:none}}
+@media(max-width:760px) and (max-height:650px){body:not(.flat) .hero .hi{display:none}}
+@media(min-width:761px) and (min-height:575px) and (max-height:740px){
+  body:not(.flat) .stripshots{display:flex;max-width:328px;margin-top:14px}
+  .hero h1{font-size:clamp(44px,5vw,70px);margin-bottom:10px}
+  .hero .hi,.hero .role{margin-bottom:10px}
+  .hero p{margin-bottom:16px;font-size:14px;line-height:1.7}
+  .hero #feature{margin-top:8px}
+  .hero .btn{padding-block:10px}
+}
+@media(min-width:761px) and (max-height:610px){body:not(.flat) .hero p{display:none}}
+@media(max-width:1080px) and (max-height:510px) and (orientation:landscape){#feature{font-size:12px;gap:5px}#feature span{display:none}}
+/* Full film and poster share one spread on desktop. */
+@media(min-width:761px){
+  .with-poster .synopsis{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 10px}
+  .with-poster .category{margin:0}
+  #panel .with-poster h3{margin:0;line-height:1.24}
+  .with-poster .episodes{grid-area:1/2/3/3;margin:0}
+  .with-poster .ep{font-size:13px;padding:10px 13px}
+  .with-poster .ep time{margin-left:5px}
+  .with-poster .synopsis p{grid-column:1/-1;margin:8px 0 0;line-height:1.7}
+  .pbody:has(.cinema){padding-block:30px}
+  .pbody:has(.cinema) .ptitle{display:inline-block;vertical-align:middle;margin:10px 26px 20px 0;padding:0;font-size:clamp(26px,2.6vw,35px)}
+  .pbody:has(.cinema) .pick{display:inline-flex;vertical-align:middle;margin:10px 0 20px}
+  .pbody:has(.cinema) .pick button{padding:8px 14px}
+  .cinema.with-poster{align-items:center}
+}
+@media(min-width:761px) and (max-height:805px){
+  .pbody:has(.cinema){padding-block:23px 24px}
+  .with-poster .film-print{max-width:286px;justify-self:center}
+  .cinema.with-poster{padding:20px;gap:16px 24px}
+  .pbody:has(.cinema) .pick,.pbody:has(.cinema) .ptitle{margin-block:8px 15px}
+}
+@media(min-width:761px) and (max-width:990px){
+  .pbody:has(.cinema) .pick button{font-size:12px;padding:7px 11px}
+  .pbody:has(.cinema) .ptitle{margin-right:12px;font-size:25px}
+  .with-poster .synopsis p{font-size:14px}
+  .with-poster .ep{padding:9px 10px}
+}
+@media(min-width:761px) and (max-height:760px){
+  .pbody:has(.hb){padding-top:26px}
+  .pbody:has(.hb) .ptitle{margin:10px 0 16px;font-size:30px}
+  [data-w=strings] button{height:29px}
+}
+@media(max-width:760px) and (min-height:836px) and (max-height:871px){
+  html[lang=en] body:not(.flat) .hero p{font-size:12.5px;line-height:1.52;margin-bottom:11px}
+}
+</style>
+<link rel="stylesheet" href="vendor/pastimes.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="flat"><div class="flatgrid" id="flatgrid"></div></div>
+<div id="labels"></div>
+<div class="bubble" id="mebub"></div>
+
+<header class="topbar">
+<button class="logo" id="logo" type="button" aria-label="Josie 放映室首页"><svg viewBox="0 0 40 40" fill="#ce492b" aria-hidden="true"><path fill-rule="evenodd" d="M19 2a17 17 0 1 0 0 34h19v-4h-8A17 17 0 0 0 19 2ZM15 10a4 4 0 1 0 8 0 4 4 0 1 0-8 0M6 19a4 4 0 1 0 8 0 4 4 0 1 0-8 0m9 9a4 4 0 1 0 8 0 4 4 0 1 0-8 0m9-9a4 4 0 1 0 8 0 4 4 0 1 0-8 0"/></svg><b id="brand">Josie</b><span>放映室</span></button>
+  <nav class="nav" id="nav"></nav>
+  <div class="tools"><button class="language" id="language" type="button" lang="en" aria-label="Switch to English">EN</button><button class="daynight" id="daynight" type="button" aria-label="切换白天/夜晚">☾</button></div>
+</header>
+
+<section class="hero" id="hero">
+  <div class="hi" id="hi"></div>
+  <h1 id="h1"></h1>
+  <div class="role"></div>
+  <p id="sub"></p>
+  <div class="btns" id="herobtns"></div>
+<button type="button" id="feature"></button>
+<div class="stripshots" id="stills"></div>
+</section>
+<div class="hint" id="hint">拖动旋转　/　滚轮缩放　/　点击房间里的物件</div>
+<button class="chatfab" id="chatfab" type="button" hidden><i></i><span>作品问答</span></button>
+
+<aside id="panel" aria-hidden="true" inert>
+  <button class="close" id="pclose" type="button" aria-label="返回房间"><span>ESC</span><b>✕</b></button>
+  <div class="pbody" id="pbody"></div>
+</aside>
+
+<dialog id="lightbox" aria-label="查看作品"><div class="frame"><img alt=""></div><div class="bar"><button id="prev" aria-label="上一张">←</button><button id="zoom">放大</button><button id="next" aria-label="下一张">→</button><button id="dismiss" aria-label="关闭大图">✕</button></div><p></p></dialog>
+<div class="toast" id="toast"></div>
+
+<div id="loader">
+  <div class="lbrand"><b id="lbrand">Josie</b><span>放映室</span></div>
+  <div>
+    <div class="ring" id="ring"><div class="pct"><span id="pct">0</span><small>%</small></div></div>
+    <div class="ltxt" id="ltxt">正在布置房间…</div>
+  </div>
+  <div class="lsub" id="lsub">loading the room</div>
+</div>
+<script src="vendor/room-art.js"></script>
+<script src="vendor/english.js"></script>
+<script src="vendor/pastimes.js"></script>
+<script id="site-content">
+window.SITE = {
+  "name": "Josie",
+  "brand": "放映室",
+  "scene": "studio",
+  "base": "none",
+  "theme": {
+    "accent": "#be4327",
+    "ink": "#263834",
+    "lime": "#ffcf72",
+    "sky": "#f8f4ea",
+    "paper": "#fffdf7"
+  },
+  "hero": {
+    "hi": "重庆　/　CHONGQING",
+    "title": "Hi, I’m \u003cmark>Josie.\u003c/mark>",
+    "sub": "我在重庆写剧本、拍短片，也做剪辑。现在，我正尝试用 AI 把剧本里的人物和场景搬上银幕。",
+    "primary": {
+      "text": "看 AI 短剧",
+      "go": "drama"
+    },
+    "secondary": {
+      "text": "看实拍短片",
+      "go": "films"
+    },
+    "role": "AI 编导 · 短片后期 · 视觉设计",
+    "stills": [
+      {
+        "go": "drama",
+        "item": 0,
+        "art": "sword"
+      },
+      {
+        "go": "drama",
+        "item": 1,
+        "art": "lane"
+      },
+      {
+        "go": "films",
+        "item": 1,
+        "art": "summer"
+      }
+    ]
+  },
+  "avatar": {
+    "skin": "#ffdbc5",
+    "hair": "#382523",
+    "top": "#fff4d8",
+    "bottom": "#32534c",
+    "style": "skirt",
+    "accessory": "bow",
+    "shoes": "#b7472e",
+    "lines": [
+      "嗨，我是 Josie！",
+      "桌上的电脑里，可以看《砚途》。",
+      "吉他旁边还藏着两款小游戏。",
+      "我在重庆，欢迎来聊剧本！"
+    ]
+  },
+  "room": {
+    "loading": "正在打开 Josie 的放映室…",
+    "colors": {
+      "wall": "#F7DDAC",
+      "wall2": "#78A495",
+      "trim": "#FFF0D5",
+      "floor": "#E9B474",
+      "floor2": "#F4C58D",
+      "rug": "#D95932",
+      "rug2": "#FFDAA1",
+      "rugAt": [
+        1.35,
+        1.05
+      ],
+      "windowZ": -2.1,
+      "windowY": 5.25
+    },
+    "avatarAt": [
+      1.5,
+      0,
+      1
+    ]
+  },
+  "modules": [
+    {
+      "id": "about",
+      "type": "about",
+      "object": "cork",
+      "label": "关于",
+      "en": "Profile",
+      "title": "你好，我是 Josie",
+      "data": {
+        "bio": "我学的是广播电视编导，做过直播策划、短视频编导和新媒体运营。现在想做 AI 编导，自己写故事，也参与从角色设定到成片的制作。",
+        "more": "《看我七十二变》里，父亲在幕布后演皮影，儿子在屏幕前做直播。我把两条线交叉剪在一起，想让观众看见，这对总谈不拢的父子，其实都在惦记着台下的观众。",
+        "profile": [
+          [
+            "常驻",
+            "重庆"
+          ],
+          [
+            "职业方向",
+            "AI 编导"
+          ],
+          [
+            "影像",
+            "剧本创作、拍摄统筹、剪辑与调色"
+          ],
+          [
+            "视觉",
+            "新媒体视觉策划、IP 形象设计、信息可视化"
+          ]
+        ],
+        "toolbox": [
+          "Premiere Pro",
+          "Illustrator",
+          "Procreate"
+        ],
+        "img": "media/josie.png"
+      }
+    },
+    {
+      "id": "drama",
+      "type": "works",
+      "object": "laptop",
+      "label": "AI 短剧",
+      "en": "Series",
+      "title": "AI 短剧",
+      "data": {
+        "items": [
+          {
+            "t": "砚途·入宗篇",
+            "type": "写实玄幻",
+            "vertical": true,
+            "d": "十五岁的沈砚和同乡一起参加云华宗考核。一人进了内门，另一人只能从杂役做起。沈砚练了三年，直到翻开一本旧名册，才开始怀疑这场考核的规则。",
+            "clips": [
+              {
+                "src": "media/ink-02.mp4",
+                "poster": "media/sword.jpg",
+                "t": "第二集　挣扎·裂痕",
+                "dur": "03:01"
+              },
+              {
+                "src": "media/ink-03.mp4",
+                "poster": "media/test.jpg",
+                "t": "第三集　醒觉·破局",
+                "dur": "02:21"
+              }
+            ],
+            "note": "从第一集剧本读起",
+            "excerpt": "沈砚站在人群里，手里攥着一把木剑，也跟着仰头看。他碰了碰旁边同来的少年：“哎，你说咱们以后也能御剑飞行吗？”",
+            "credit": "第一集《入局·疑云》 · 云华宗山门，日",
+            "behind": "从山脚的杂役区到云端的内门，越往上走，光线越亮。沈砚的灰布袋和木剑一直跟着他，磨白的边角记下了这三年。",
+            "imgs": [
+              [
+                "media/map.webp",
+                null,
+                "云华宗鸟瞰图 · 山门与各处场景的方位"
+              ],
+              [
+                "media/ink-scenes.webp",
+                null,
+                "青溪镇与云华宗 · 场景参考"
+              ],
+              [
+                "media/ink-props.webp",
+                null,
+                "旧名册、木剑和储物袋 · 道具设定"
+              ]
+            ]
+          },
+          {
+            "t": "胡同里的声音",
+            "type": "年代故事",
+            "d": "县广播站只招一名播音员。爱讲故事的韩小满、从小练声的宋小英和一心想当兵的顾明，都被卷进了这场选拔。修车铺里，父亲韩铁柱也有一件藏了十几年的事要告诉女儿。",
+            "clips": [
+              {
+                "src": "media/alley-01.mp4",
+                "poster": "media/lane.jpg",
+                "t": "选段一　一个名额",
+                "dur": "01:49"
+              },
+              {
+                "src": "media/alley-02.mp4",
+                "poster": "media/lane-2.jpg",
+                "t": "选段二　胡同里的议论",
+                "dur": "01:12"
+              },
+              {
+                "src": "media/alley-03.mp4",
+                "poster": "media/lane-3.jpg",
+                "t": "选段三　第一次播音",
+                "dur": "01:00"
+              }
+            ],
+            "note": "读一段开场",
+            "credit": "第一集《名额》 · 胡同，清晨",
+            "excerpt": "清晨的胡同，喇叭里传来早间新闻。韩小满蹲在井台边洗衣服，一边听一边跟着念，声音清清脆脆的。",
+            "behind": "六集剧本里，喇叭的声音从开场一直响到结尾。起初小满在井台边跟着念，最后，整条胡同都听到了她的声音。",
+            "imgs": [
+              [
+                "media/alley-poster.webp",
+                null,
+                "《胡同里的声音》海报"
+              ],
+              [
+                "media/alley-cast.webp",
+                null,
+                "角色造型与服装参考"
+              ],
+              [
+                "media/alley-scenes.webp",
+                null,
+                "从修车铺到广播站 · 画面设计"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "films",
+      "type": "works",
+      "object": "tv",
+      "label": "短片",
+      "en": "Films",
+      "title": "实拍短片",
+      "data": {
+        "items": [
+          {
+            "t": "看我七十二变",
+            "type": "剧情短片",
+            "d": "坚守皮影技艺的父亲进城找儿子李阳。儿子也对着观众表演，隔在他们中间的，却从一块幕布变成了一块直播屏幕。",
+            "clips": [
+              {
+                "src": "media/shadows.mp4",
+                "poster": "media/father.jpg",
+                "t": "播放全片",
+                "dur": "15:32"
+              }
+            ],
+            "behind": "我独立完成了剪辑、调色、声音处理和视觉包装。在 Premiere Pro 里，我用双线交叉剪辑串起父子各自的生活，用声画分立的手法处理声音，也把原创皮影动画接入了实拍镜头。",
+            "imgs": [
+              [
+                "media/shadow-wide.webp",
+                null,
+                "《看我七十二变》横版海报"
+              ],
+              [
+                "media/shadow-poster.webp",
+                null,
+                "《看我七十二变》竖版海报"
+              ]
+            ]
+          },
+          {
+            "t": "无尽夏",
+            "type": "青春短片",
+            "d": "把初中的好友介绍给高中的好友后，女孩发现，她们好像比自己更亲近。那些让她觉得被冷落的瞬间，直到毕业后才有了另一种解释。",
+            "clips": [
+              {
+                "src": "media/summer.mp4",
+                "poster": "media/flowers.jpg",
+                "t": "播放全片",
+                "dur": "08:31"
+              }
+            ],
+            "behind": "这部片子的后期由我独立完成。故事跟着女孩的视角走，观众也和她一起猜测，那两个朋友究竟在瞒着她做什么。",
+            "imgs": [
+              [
+                "media/summer-poster.webp",
+                null,
+                "《无尽夏》横版海报"
+              ]
+            ]
+          },
+          {
+            "t": "赶水时光",
+            "type": "人文微纪录片",
+            "layout": "documentary",
+            "d": "在重庆綦江赶水镇，列车驶过老站台。桥下有人沿铁轨走来，街边有人围坐打牌。一条铁路，串起小镇的工业往事与今天的日常。",
+            "clips": [
+              {
+                "src": "media/ganshui.mp4",
+                "poster": "media/ganshui-train.jpg",
+                "t": "播放全片",
+                "dur": "03:21"
+              }
+            ],
+            "imgs": [
+              [
+                "media/ganshui-poster.png",
+                null,
+                "《赶水时光》原版海报"
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "culture",
+      "type": "works",
+      "object": "posters",
+      "label": "信息图",
+      "en": "Visuals",
+      "title": "内蒙古民俗文化",
+      "lede": "18 张信息图与海报。藏蓝底色、蓝紫色线描和卷草纹，把不同主题串成一个系列。",
+      "data": {
+        "items": [
+          {
+            "t": "剪纸、搏克与马头琴",
+            "d": "同一个主题做两种版式。先看一张主视觉海报，再沿着图中的线索读剪纸的工序、搏克的动作和马头琴的结构。",
+            "imgs": [
+              [
+                "media/paper.webp",
+                null,
+                "和林格尔剪纸 · 海报"
+              ],
+              [
+                "media/paper-guide.webp",
+                null,
+                "和林格尔剪纸 · 工艺图解"
+              ],
+              [
+                "media/wrestler.webp",
+                null,
+                "搏克 · 海报"
+              ],
+              [
+                "media/wrestler-guide.webp",
+                null,
+                "搏克 · 动作与服饰"
+              ],
+              [
+                "media/fiddle.webp",
+                null,
+                "马头琴 · 海报"
+              ],
+              [
+                "media/fiddle-guide.webp",
+                null,
+                "马头琴 · 乐器结构"
+              ]
+            ],
+            "tag": "技艺与竞技"
+          },
+          {
+            "t": "从蒙古袍到婚服",
+            "d": "把衣领、衣襟和配饰从完整造型中拆开看，再把婚服放回婚俗之中。",
+            "imgs": [
+              [
+                "media/robe-poster.webp",
+                null,
+                "蒙古袍 · 海报"
+              ],
+              [
+                "media/robe.webp",
+                null,
+                "蒙古袍 · 服饰细节"
+              ],
+              [
+                "media/dress.webp",
+                null,
+                "蒙古族服饰 · 纹样与配饰"
+              ],
+              [
+                "media/wedding.webp",
+                null,
+                "婚服 · 海报"
+              ],
+              [
+                "media/wedding-guide.webp",
+                null,
+                "婚俗与婚服 · 图解"
+              ]
+            ],
+            "tag": "服饰与婚俗"
+          },
+          {
+            "t": "一顶蒙古包，一碗锅茶",
+            "d": "从蒙古包的分层结构到一壶茶的制作步骤，用拆解图、地图和流程图讲日常生活。",
+            "imgs": [
+              [
+                "media/yurt.webp",
+                null,
+                "蒙古包 · 构造与搭建"
+              ],
+              [
+                "media/tea.webp",
+                null,
+                "蒙古锅茶 · 制作流程"
+              ],
+              [
+                "media/food.webp",
+                null,
+                "蒙古族饮食 · 风味与食材"
+              ],
+              [
+                "media/food-map.webp",
+                null,
+                "地域美食 · 分布图"
+              ]
+            ],
+            "tag": "居住与饮食"
+          },
+          {
+            "t": "蒙古文与敖包",
+            "d": "把文字的演变排成弧线，让敖包的彩带穿过画面，连接祭祀习俗与构筑方式。",
+            "imgs": [
+              [
+                "media/script.webp",
+                null,
+                "蒙古文 · 文字演变"
+              ],
+              [
+                "media/ovoo.webp",
+                null,
+                "敖包 · 海报"
+              ],
+              [
+                "media/ovoo-guide.webp",
+                null,
+                "敖包祭祀 · 图解"
+              ]
+            ],
+            "tag": "文字与习俗"
+          }
+        ]
+      }
+    },
+    {
+      "id": "design",
+      "type": "works",
+      "object": "easel",
+      "label": "新媒体",
+      "en": "Design",
+      "title": "新媒体与 IP 设计",
+      "data": {
+        "items": [
+          {
+            "t": "校园 IP 的两种性格",
+            "d": "戴耳机的「杰茜」随身带着电脑，太阳造型的「夏恩」则有一整套表情。两个角色从三视图、标准色延伸到杯子、卡套和拼图。",
+            "imgs": [
+              [
+                "media/vp.webp",
+                null,
+                "杰茜 · 双体学院 IP 设计 · 最佳创意奖"
+              ],
+              [
+                "media/vp-app.webp",
+                null,
+                "杰茜 · 造型与周边应用"
+              ],
+              [
+                "media/sun.webp",
+                null,
+                "夏恩 · 勤工助学中心 IP 设计 · 二等奖"
+              ]
+            ],
+            "tag": "IP 形象"
+          },
+          {
+            "t": "植物人格与秋日食谱",
+            "d": "植物人格测试用了手账里的便签和胶带，秋日食谱则用浅绿色长页，把六组饮食建议串起来。",
+            "imgs": [
+              [
+                "media/plants.webp",
+                null,
+                "《植物也有“人格”？快看你属于哪一种！》长图"
+              ],
+              [
+                "media/autumn-1.webp",
+                null,
+                "《用 6 个“三”吃下一整个秋天》选页一"
+              ],
+              [
+                "media/autumn-2.webp",
+                null,
+                "秋日推文 · 选页二"
+              ],
+              [
+                "media/autumn-3.webp",
+                null,
+                "秋日推文 · 选页三"
+              ]
+            ],
+            "tag": "公众号推文"
+          },
+          {
+            "t": "行走的力量",
+            "d": "给「行走的力量」团队活动设计的打卡牌。把地点、活动名和插画排在一起，让合影里也能读清。",
+            "imgs": [
+              [
+                "media/library.webp",
+                null,
+                "图书馆 · 打卡牌"
+              ],
+              [
+                "media/walk.webp",
+                null,
+                "行走的力量 · 主题牌"
+              ],
+              [
+                "media/camp.webp",
+                null,
+                "活动营地 · 打卡牌"
+              ]
+            ],
+            "tag": "活动物料"
+          },
+          {
+            "t": "当代大学生，究竟在熬什么？",
+            "d": "用 Procreate 画的一组黑白漫画。夜深了，脑子里的念头却一个接一个冒出来。",
+            "imgs": [
+              [
+                "media/comic-1.webp",
+                null,
+                "原创漫画 · 选页一"
+              ],
+              [
+                "media/comic-2.webp",
+                null,
+                "原创漫画 · 选页二"
+              ],
+              [
+                "media/comic-3.webp",
+                null,
+                "原创漫画 · 选页三"
+              ]
+            ],
+            "tag": "原创漫画"
+          }
+        ]
+      }
+    },
+    {
+      "id": "journey",
+      "type": "journey",
+      "object": "books",
+      "label": "经历",
+      "en": "Journey",
+      "title": "工作与学习",
+      "data": {
+        "items": [
+          {
+            "org": "重庆诗和远方传媒有限公司",
+            "title": "直播秀导 / 策划",
+            "desc": "直播全案策划、主题赛事设计、现场导播与节奏把控"
+          },
+          {
+            "org": "重庆华瑞建筑有限公司",
+            "title": "新媒体运营",
+            "desc": "账号内容运营、品牌视觉物料设计、传播活动落地"
+          },
+          {
+            "org": "重庆空谷幽兰广告传媒有限公司",
+            "title": "编导",
+            "desc": "短视频 / 宣传片脚本策划、拍摄统筹、成片质量把控"
+          },
+          {
+            "org": "广州视源电子科技股份有限公司",
+            "title": "机器人营销岗",
+            "desc": "产品营销推广、宣传物料策划、市场活动执行支持"
+          },
+          {
+            "yr": "2024.08",
+            "org": "香港浸会大学传理学院",
+            "desc": "互动媒体研学"
+          },
+          {
+            "yr": "2023.12 — 2024.06",
+            "org": "重庆移通学院",
+            "desc": "双体软件精英产业学院"
+          },
+          {
+            "yr": "2021.09 — 2025.06",
+            "org": "重庆移通学院",
+            "desc": "广播电视编导专业"
+          }
+        ]
+      }
+    },
+    {
+      "id": "hobbies",
+      "type": "hobbies",
+      "object": "guitar",
+      "label": "爱好",
+      "en": "Hobbies",
+      "title": "收工以后",
+      "data": {
+        "items": [
+          {
+            "t": "吉他",
+            "en": "Guitar",
+            "d": "试试这把木吉他。点一下琴弦，听听六根空弦各自的声音。",
+            "widget": "strings",
+            "wide": true,
+            "i": "music",
+            "dark": true,
+            "c": "#27433b"
+          },
+          {
+            "t": "羽毛球",
+            "en": "Badminton",
+            "d": "球飞进右侧绿区时，点一下回球。试试连击 8 次！",
+            "c": "#ffdfab",
+            "i": "shuttle",
+            "widget": "rally"
+          },
+          {
+            "t": "徒步",
+            "en": "Hiking",
+            "d": "沿小径收集 3 枚路标，再去山顶插旗。",
+            "c": "#d7e9dc",
+            "i": "mountain",
+            "widget": "trail"
+          }
+        ]
+      }
+    },
+    {
+      "id": "contact",
+      "type": "contact",
+      "object": "phone",
+      "label": "联系",
+      "en": "Contact",
+      "title": "来聊聊你的故事",
+      "lede": "如果你有短剧剧本、短片后期或视觉设计方面的合作想法，欢迎在微信上找我。",
+      "data": {
+        "wechat": "LuckyJoS-",
+        "city": "重庆"
+      }
+    },
+    {
+      "id": "chat",
+      "type": "chat",
+      "label": "作品问答",
+      "title": "Josie 的作品问答",
+      "data": {
+        "hello": "想从哪里开始看？可以点下面的问题，也可以输入作品名。",
+        "suggestions": [
+          "先看哪部短剧？",
+          "哪里能看《赶水时光》？",
+          "你负责哪些后期？",
+          "获奖的 IP 有哪些？",
+          "怎么联系？"
+        ],
+        "qa": [
+          {
+            "k": [
+              "胡同",
+              "韩小满",
+              "播音"
+            ],
+            "a": "《胡同里的声音》讲的是三位年轻人和一个播音员名额。这里有三个选段，还有人物造型和开场剧本。",
+            "go": "drama",
+            "priority": 5,
+            "item": 1
+          },
+          {
+            "k": [
+              "砚途",
+              "沈砚",
+              "修仙",
+              "短剧",
+              "剧本",
+              "先看",
+              "作品",
+              "AI"
+            ],
+            "a": "推荐从《砚途·入宗篇》开始。可以先读第一集的开场，再看第二、三集。留意山门的高低和人物的站位。",
+            "go": "drama"
+          },
+          {
+            "k": [
+              "剪辑",
+              "后期",
+              "七十二变",
+              "皮影",
+              "短片"
+            ],
+            "a": "我独立完成了《看我七十二变》和《无尽夏》的后期。前一部里，我把皮影动画和真人表演剪在了一起。",
+            "go": "films"
+          },
+          {
+            "k": [
+              "信息图",
+              "可视化",
+              "内蒙古",
+              "非遗",
+              "民俗",
+              "马头琴",
+              "剪纸",
+              "搏克"
+            ],
+            "a": "内蒙古民俗文化系列有 18 张作品。可以把同题海报和信息图放在一起看，比如马头琴的演奏者和乐器的结构图。",
+            "go": "culture"
+          },
+          {
+            "k": [
+              "获奖",
+              "IP",
+              "新媒体",
+              "设计",
+              "杰茜",
+              "夏恩"
+            ],
+            "a": "「杰茜」获得最佳创意奖，「夏恩」获得二等奖。新媒体展区里还有公众号推文、活动物料和漫画。",
+            "go": "design"
+          },
+          {
+            "k": [
+              "工作",
+              "经历",
+              "学习",
+              "专业",
+              "学校",
+              "大学",
+              "公司"
+            ],
+            "a": "我在重庆移通学院学广播电视编导，也曾到香港浸会大学传理学院研学。我做过直播策划、新媒体运营、编导和机器人营销，四段工作经历都可以在这里查看。",
+            "go": "journey"
+          },
+          {
+            "k": [
+              "爱好",
+              "吉他",
+              "徒步",
+              "羽毛球",
+              "游戏",
+              "爬山",
+              "打球"
+            ],
+            "a": "我喜欢弹吉他、打羽毛球和徒步。你可以拨动琴弦、挑战连续回球，或者收集路标登顶。",
+            "go": "hobbies"
+          },
+          {
+            "k": [
+              "联系",
+              "微信",
+              "合作",
+              "电话",
+              "邮箱"
+            ],
+            "a": "可以加微信联系我，验证时告诉我你想聊的项目就好。",
+            "go": "contact"
+          },
+          {
+            "k": [
+              "你是谁",
+              "介绍",
+              "自己",
+              "重庆",
+              "哪里",
+              "你好",
+              "Josie"
+            ],
+            "a": "我是 Josie，在重庆做影像和视觉创作，想成为一名 AI 编导。",
+            "go": "about"
+          },
+          {
+            "k": [
+              "无尽夏"
+            ],
+            "a": "《无尽夏》里，三个朋友之间的小秘密让一场惊喜看起来像一次疏远。我独立负责这部短片的后期。",
+            "go": "films",
+            "item": 1,
+            "priority": 5
+          },
+          {
+            "k": [
+              "赶水",
+              "綦江",
+              "纪录片",
+              "小镇",
+              "铁路"
+            ],
+            "a": "《赶水时光》是一部关于重庆綦江赶水镇的人文微纪录片。镜头从火车站一路走进小镇的街巷。全片 3 分 21 秒，点下方就能看正片和海报。",
+            "go": "films",
+            "item": 2,
+            "priority": 5
+          },
+          {
+            "k": [
+              "公众号",
+              "推文",
+              "食谱",
+              "植物"
+            ],
+            "a": "一组是手账风的植物人格测试，另一组用六个“三”讲秋日饮食。长图可以点开再放大。",
+            "go": "design",
+            "item": 1,
+            "priority": 5
+          },
+          {
+            "k": [
+              "活动物料",
+              "打卡",
+              "行走"
+            ],
+            "a": "「行走的力量」活动用到了三款打卡牌，图形分别配合活动主题和打卡地点。",
+            "go": "design",
+            "item": 2,
+            "priority": 5
+          },
+          {
+            "k": [
+              "漫画",
+              "熬夜",
+              "大学生"
+            ],
+            "a": "《当代大学生，究竟在熬什么？》是我用 Procreate 画的黑白漫画。这里选了三张。",
+            "go": "design",
+            "item": 3,
+            "priority": 5
+          },
+          {
+            "k": [
+              "服饰",
+              "蒙古袍",
+              "婚俗",
+              "婚服"
+            ],
+            "a": "从衣襟与配饰看到婚俗，这一组有蒙古袍、民族服饰和婚服的海报与图解。",
+            "go": "culture",
+            "item": 1,
+            "priority": 5
+          },
+          {
+            "k": [
+              "美食",
+              "饮食",
+              "蒙古包",
+              "锅茶"
+            ],
+            "a": "这一组拆开蒙古包的构造，也画出了锅茶的制作过程。",
+            "go": "culture",
+            "item": 2,
+            "priority": 5
+          },
+          {
+            "k": [
+              "蒙古文",
+              "敖包"
+            ],
+            "a": "这组图解画了蒙古文字的演变和敖包的构造。",
+            "go": "culture",
+            "item": 3,
+            "priority": 5
+          }
+        ],
+        "fallback": "我还没有收录这个问题，可以试试片名、剪辑、IP 设计或联系 Josie。"
+      },
+      "en": "Q&A"
+    }
+  ]
+};
+</script>
+<script>
+"use strict";
+const editions = {zh:window.SITE, en:englishSite(window.SITE)};
+let lang = "zh";
+try { if (localStorage.getItem("josie-language")==="en") lang = "en"; } catch {}
+let SITE = editions[lang];
+const tr = (zh,en) => lang === "en" ? en : zh;
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const richTitle = s => esc(s).replace(/&lt;mark&gt;/g, "<mark>").replace(/&lt;\/mark&gt;/g, "</mark>").replace(/&lt;br&gt;/g, "<br>");
+const isPhone = () => innerWidth <= 760;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pad2 = n => String(n).padStart(2, "0");
+const pick = a => a[Math.floor(Math.random() * a.length)];
+let toastT; function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+
+// Each edition has the same module IDs and media order.
+let MODS = SITE.modules;
+const questions = [];
+const MOD = id => MODS.find(m => m.id === id);
+const firstOf = type => MODS.find(m => m.type === type);
+
+/* theme */
+(() => { const t = SITE.theme || {}, r = document.documentElement.style;
+  [["accent", "--accent"], ["ink", "--ink"], ["lime", "--lime"], ["sky", "--sky"], ["paper", "--paper"]].forEach(([k, v]) => { if (t[k]) r.setProperty(v, t[k]); });
+  document.documentElement.lang = tr('zh-CN','en');
+  $("#ltxt").textContent=SITE.room.loading;
+})();
+const COL = () => { const cs = getComputedStyle(document.documentElement); const g = k => cs.getPropertyValue(k).trim(); return { accent: g("--accent"), ink: g("--ink"), lime: g("--lime"), paper: g("--paper"), sky: g("--sky") }; };
+
+/* =====================================================================
+   1. 图标 + 小插画（全部是原创矢量，不含任何公司标志）
+   ===================================================================== */
+const ICON_PATHS = {
+  shuttle: "M4 16a3 3 0 0 0 4 4l3-3-4-4z M7 13l2-10 12 12-10 2 M8 14l5-7 M10 16l7-5",
+  music: "M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  wand: "M15 4V2m0 8V8m-4-2H9m12 0h-2m-1.5-3.5L16 4m-1.5 4.5L16 10M3 21l12-12",
+  mountain: "M3 20l6-10 4 6 3-4 5 8H3zm6-10l2-3",
+  pin: "M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  pen: "M4 20l4-1 11-11-3-3L5 16l-1 4zm10-13l3 3",
+  spark: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z M19 17l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z",
+  ball: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.5 9h17M3.5 15h17M12 3c-3 3-3 15 0 18m0-18c3 3 3 15 0 18",
+  cup: "M5 8h11v6a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V8zm11 2h2a2 2 0 0 1 0 4h-2M8 2v3m3-3v3",
+  plane: "M2 13l20-9-6 18-4-7-10-2zm10 2l4-5",
+  key: "M7 15a4 4 0 1 1 3.9-5H21v3h-2v3h-3v-3h-5.1A4 4 0 0 1 7 15z",
+  compass: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zm3.5-12.5l-2 5-5 2 2-5 5-2z",
+  chart: "M4 20V10m6 10V4m6 16v-7m4 7H2",
+  flask: "M9 3h6M10 3v6L4 19a1.5 1.5 0 0 0 1.3 2h13.4a1.5 1.5 0 0 0 1.3-2L14 9V3M7 15h10",
+  film: "M4 4h16v16H4zM8 4v16m8-16v16M4 8h4m-4 4h4m-4 4h4m8-8h4m-4 4h4m-4 4h4",
+  gem: "M6 3h12l3 6-9 12L3 9l3-6zm-3 6h18M9 3l3 18 3-18",
+  code: "M8 7l-5 5 5 5m8-10l5 5-5 5m-3-12l-2 14",
+  heart: "M12 20s-8-4.6-8-10.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.4 12 20 12 20z",
+  camera: "M4 7h3l2-3h6l2 3h3v12H4zm8 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z",
+  book: "M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zm16 0h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z",
+  chat: "M4 5h16v11H9l-5 4z",
+  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+  mail: "M3 6h18v12H3zm0 0l9 7 9-7",
+  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+  home: "M3 11l9-7 9 7v9H3zm6 9v-6h6v6"
+};
+const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON_PATHS[k] || ICON_PATHS.spark}"/></svg>`;
+const head = m => `<div class="eyebrow">${esc(m.en)}</div><h2 class="ptitle">${esc(m.title)}</h2>${m.lede?`<p class="lede">${esc(m.lede)}</p>`:""}`;
+// 作品详情与分集播放器。切换作品、关闭面板时释放解码器。
+const stopVideo = () => document.querySelectorAll("#pbody video").forEach(v => {
+  v.pause(); v.removeAttribute("src"); v.load();
+});
+const front = new Map();
+const playMark='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3 21 12 6 21Z"/></svg>';
+const thumbs = (imgs, cls='') => `<div class="thumbs ${cls}">${imgs.map(([src,full,cap])=>`
+  <button type="button" data-full="${esc(full||src)}" data-cap="${esc(cap)}">
+    <img loading="lazy" src="${esc(src)}" alt="${esc(cap)}"><span>${esc(cap)}</span>
+  </button>`).join('')}</div>`;
+const tabs = (items,current) => `<div class="pick">${items.map((it,n)=>`
+  <button type="button" data-index="${n}" aria-pressed="${n===current}">${esc(it.tag || it.t)}</button>`).join('')}</div>`;
+const RENDER = {
+  works(m) {
+    const a=m.data.items, idx=front.get(m.id)||0, w=a[idx];
+    const header=head(m)+tabs(a,idx);
+    if (w.tag) return header+`<article class="collection"><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p>
+      ${thumbs(w.imgs, m.id==='culture'?'tall':'design')}</article>`;
+    const bio=`<div class="category">${esc(w.type)}</div><h3>${esc(w.t)}</h3><p>${esc(w.d)}</p>`;
+    if(!w.clips) return header+`<article class="documentary">${bio}<small>${esc(w.note)}　/　${tr("重庆綦江","Qijiang, Chongqing")}</small></article>`;
+    const list=w.clips.map((v,i)=>`<button type="button" class="ep" data-clip="${i}" aria-pressed="${i===0}">${playMark}<span>${esc(v.t)}</span><time>${v.dur}</time></button>`).join('');
+    const documentary=w.layout==='documentary';
+    return header+`<article class="cinema ${documentary?'with-poster':''} ${w.vertical?'vertical':''}">
+      <div class="player"><button type="button" class="screen"><img src="${esc(w.clips[0].poster)}" alt=""><span>${playMark}</span></button></div>
+      <div class="synopsis">${bio}<div class="episodes">${list}</div>
+      ${w.excerpt?`<details><summary>${esc(w.note)}</summary><blockquote>${esc(w.excerpt)}<footer>${esc(w.credit)}</footer></blockquote></details>`:''}</div>
+      ${documentary?thumbs(w.imgs,'film-print'):''}
+    </article>`+(documentary?'':`
+    <section class="behind"><h4>${m.id==='films'?tr('后期手记','Editing notes'):tr('制作手记','Production notes')}</h4><p>${esc(w.behind)}</p>${thumbs(w.imgs,'notes')}</section>`);
+  },
+  about(m) {
+    const d=m.data;
+    return head(m)+`<div class="profile"><section>
+      <p>${esc(d.bio)}</p><p>${esc(d.more)}</p>
+      <div class="profile-links"><button class="btn main" data-go="journey">${tr("工作与学习","Work and education")} →</button><button class="btn ghost" data-go="contact">${tr("联系我","Contact me")}</button></div>
+      </section><aside><figure><img width="291" height="286" alt="${tr("Josie 的个人照","Portrait of Josie")}"></figure><dl>${d.profile.map(([t,v])=>`<dt>${esc(t)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <div class="kit">${d.toolbox.map(x=>`<span>${esc(x)}</span>`).join('')}</div></aside></div>`;
+  },
+  journey(m) {
+    const part=(title,items)=>`<section><h3>${title}</h3>${items.map((i,n)=>{
+      const heading=i.yr
+        ? `<small>${esc(i.yr)}</small><h4>${esc(i.org)}</h4>`
+        : `<h4 class="job"><span class="job-num">${n+1}. </span>${esc(i.org)}<span class="job-role">${tr('・','')}${esc(i.title)}</span></h4>`;
+      return `<article>${heading}<p>${esc(i.desc)}</p></article>`;
+    }).join('')}</section>`;
+    return head(m)+`<div class="journey">${part(tr("工作","Work"),m.data.items.filter(i=>!i.yr))}${part(tr("学习","Education"),m.data.items.filter(i=>i.yr))}</div>`;
+  },
+  contact(m) {
+    return head(m)+`<section class="postcard"><span>${tr("微信  /  WeChat","WeChat")}</span><strong>${esc(m.data.wechat)}</strong>
+      <button class="btn main" id="copy">${tr("复制微信号","Copy WeChat ID")}</button><footer>Josie　/　${esc(m.data.city)}</footer></section>`;
+  },
+  chat(m) {
+    return `<div class="chat"><div class="chead"><div class="av"><img alt="Josie"></div><div><b>${esc(m.title)}</b><small>${tr("离线问答 · 根据作品资料匹配","Offline Q&A · Answers from my portfolio")}</small></div></div>
+      <div class="clog" id="clog" aria-live="polite"></div><div class="sugg" id="sugg"></div><form class="cin" id="cin"><input id="cq" aria-label="${tr("作品问题","Ask about my work")}" placeholder="${tr("输入片名或关键词…","Enter a title or keyword…")}" maxlength="200" autocomplete="off"><button type="submit">${tr("提问","Ask")}</button></form></div>`;
+  },
+
+  hobbies(m) { const d = m.data || {};
+    return head(m) + `<div class="hb">${(d.items || []).map((h, i) => `<section class="${h.wide ? "wide" : ""}${h.dark ? " dark" : ""}" style="--hbg:${esc(h.c || "#fff")}" data-h="${i}"><div class="hbh"><span class="ic">${icon(h.i)}</span><h4>${esc(h.t)}<small>${esc(h.en || "")}</small></h4></div><p>${esc(h.d || "")}</p><div class="wg" data-w="${esc(h.widget || "none")}"></div>${h.go && MOD(h.go) ? `<button type="button" class="go" data-go="${esc(h.go)}">${tr("去看看","Explore")} ${esc(MOD(h.go).label)} →</button>` : ""}</section>`).join("")}</div>`;
+  },
+};
+// The corkboard already has the portrait. Opening a panel should not require a live server.
+function loadPortrait(img) {
+  const sources = [ART.josie, MOD('about').data.img].filter(Boolean);
+  function tryNext() {
+    if (!img.isConnected) return;
+    if (sources.length) {
+      img.src = sources.shift();
+      return;
+    }
+    img.onerror = null;
+    const name = document.createElement('span');
+    name.className = 'portrait-fallback';
+    name.textContent = img.closest('.av') ? 'J' : 'Josie';
+    img.replaceWith(name);
+  }
+  img.onerror = tryNext;
+  tryNext();
+}
+const INIT = {
+  about(m,root){
+    loadPortrait(root.querySelector('.profile figure img'));
+  },
+  works(m,root){
+    const w=m.data.items[front.get(m.id)||0];
+    root.querySelectorAll('[data-index]').forEach(b=>b.onclick=()=>{
+      if(b.getAttribute('aria-pressed')==='true')return;
+      front.set(m.id,+b.dataset.index);openPanel(m.id);
+      root.querySelector('.pick [aria-pressed=true]').focus({preventScroll:true});
+    });
+    const pics=[...root.querySelectorAll('[data-full]')];
+    pics.forEach((b,i)=>b.onclick=()=>showImage(pics,i));
+    if(!w.clips)return;
+    const player=root.querySelector('.player');
+    function play(i){
+      const clip=w.clips[i];
+      const video=document.createElement('video');
+      video.controls=true;video.playsInline=true;video.preload='none';video.dataset.clip=i;
+      video.poster=clip.poster;video.setAttribute('aria-label',w.t+' '+clip.t);
+      stopVideo();player.replaceChildren(video);
+      video.onerror=()=>{if(video.hasAttribute('src'))toast(tr('视频无法播放，请确认 media 文件夹完整。','Video unavailable. Check the media folder.'))};
+      video.src=clip.src;
+      root.querySelectorAll('.ep').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.clip===i)));
+      video.play().catch(()=>{});
+      const rect=player.getBoundingClientRect(), pane=root.getBoundingClientRect();
+      if(rect.top<pane.top||rect.bottom>pane.bottom)player.scrollIntoView({block:'center',behavior:reduced?'instant':'smooth'});
+    }
+    const screen=player.querySelector('.screen');
+    if(screen){
+      screen.setAttribute('aria-label',tr('播放《'+w.t+'》 ','Play '+w.t+' · ')+w.clips[0].t);
+      screen.onclick=()=>play(0);
+    }else{
+      const video=player.querySelector('video'), index=+video.dataset.clip;
+      video.setAttribute('aria-label',w.t+' '+w.clips[index].t);
+      root.querySelectorAll('.ep').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.clip===index)));
+    }
+    root.querySelectorAll('.ep').forEach(b=>b.onclick=()=>play(+b.dataset.clip));
+  },
+  contact(m,root){
+    root.querySelector('#copy').onclick=async e=>{
+      try{await navigator.clipboard.writeText(m.data.wechat);toast(tr('已复制微信号','WeChat ID copied'))}
+      catch{const sel=getSelection();sel.selectAllChildren(root.querySelector('strong'));
+        toast(document.execCommand('copy')?tr('已复制微信号','WeChat ID copied'):tr('已选中微信号，可手动复制','WeChat ID selected. Copy it manually.'))}
+    };
+  },
+  chat(m,root){
+    loadPortrait(root.querySelector('.av img'));
+    const log=root.querySelector('#clog'),d=m.data;
+    const add=(text,who,go,index=0)=>{
+      const item=document.createElement('div');item.className='msg '+who;item.textContent=text;
+      if(go){const b=document.createElement('button');b.type='button';b.className='gobtn';
+        const target=MOD(go),work=target.type==='works' && target.data.items[index];
+        b.textContent=tr('打开','Open ')+(work?work.tag||work.t:target.label)+' →';
+        b.onclick=()=>{if(work)front.set(go,index);goTo(go)};
+        item.append(document.createElement('br'),b)}
+      log.append(item);log.scrollTop=log.scrollHeight;
+    };
+    add(d.hello,'ai');
+    function ask(value,remember=true){
+      const q=typeof value==='number'?d.suggestions[value]:value;
+      if(!q)return;
+      if(remember)questions.push(value);
+      add(q,'me');let result,score=0;
+      const normalized=q.toLowerCase().replaceAll('’',"'");
+      const words=' '+normalized.replace(/[^a-z0-9']+/g,' ').trim()+' ';
+      for(const [i,x] of d.qa.entries()){
+        const keys=new Set([...editions.zh.modules.find(m=>m.id==='chat').data.qa[i].k,...ENGLISH.modules.chat.qa[i].k].map(k=>k.toLowerCase()));
+        const s=[...keys].reduce((n,k)=>{
+          const match=/^[a-z]/.test(k)?words.includes(' '+k.replace(/-/g,' ')+' '):normalized.includes(k);
+          return n+(match?k.length:0);
+        },0)*(x.priority||1);
+        if(s>score){result=x;score=s}
+      }
+      add(result?result.a:d.fallback,'ai',result?result.go:'contact',result?.item);
+    }
+    for(const value of questions)ask(value,false);
+    for(const [i,q] of d.suggestions.entries()){
+      const b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=()=>ask(i);
+      root.querySelector('#sugg').append(b);
+    }
+    const input=root.querySelector('#cq');
+    root.querySelector('form').onsubmit=e=>{e.preventDefault();ask(input.value.trim());input.value=''};
+  },
+  hobbies(m,root){
+    mountPastimes(root,tr);
+    const fret=root.querySelector('[data-w=strings]');
+    [64,59,55,50,45,40].forEach((note,i)=>{
+      const b=document.createElement('button');
+      b.type='button';b.textContent=['E4','B3','G3','D3','A2','E2'][i];b.setAttribute('aria-label',tr('第'+(i+1)+'弦 ','String '+(i+1)+' ')+b.textContent);
+      b.style.setProperty('--wire',(1+i*.52)+'px');
+      b.onclick=()=>{playNote(note,.18);b.classList.remove('pluck');void b.offsetWidth;b.classList.add('pluck')};fret.append(b);
+    });
+  }
+};
+let previousFocus;
+const viewer=$('#lightbox');
+function showImage(pics,i){
+  const frame=viewer.querySelector('.frame'),im=frame.querySelector('img');
+  function reset(){frame.classList.remove('zoom');frame.scrollTo(0,0);$('#zoom').textContent=tr('放大','Zoom in')}
+  function draw(){
+    reset();const p=pics[i].dataset;im.src=p.full;im.alt=p.cap;
+    viewer.querySelector('p').textContent=(i+1)+' / '+pics.length+'　'+p.cap;
+  }
+  function step(n){i=(i+n+pics.length)%pics.length;draw()}
+  function toggle(){
+    if(frame.classList.contains('zoom'))return reset();
+    frame.classList.add('zoom');$('#zoom').textContent=tr('适应屏幕','Fit to screen');
+    frame.scrollLeft=(frame.scrollWidth-frame.clientWidth)/2;
+  }
+  viewer.querySelector('#prev').hidden=viewer.querySelector('#next').hidden=pics.length<2;
+  $('#prev').onclick=()=>step(-1);$('#next').onclick=()=>step(1);$('#zoom').onclick=im.onclick=toggle;
+  $('#dismiss').onclick=()=>viewer.close();
+  viewer.onclick=e=>{if(e.target===frame||e.target===viewer)viewer.close()};
+  viewer.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();step(e.key==='ArrowLeft'?-1:1)}};
+  viewer.showModal();draw();
+}
+
+let AC = null, BUS = null;
+function audio() { try { if (!AC) { AC = new (window.AudioContext || window.webkitAudioContext)(); const comp = AC.createDynamicsCompressor(), dl = AC.createDelay(), fb = AC.createGain(), wet = AC.createGain(); dl.delayTime.value = .19; fb.gain.value = .28; wet.gain.value = .22; BUS = AC.createGain(); BUS.gain.value = .9; BUS.connect(comp); BUS.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(comp); comp.connect(AC.destination); } if (AC.state === "suspended") AC.resume(); } catch (e) {} return AC; }
+function playNote(m, vol = .2) { const a = audio(); if (!a) return; const t = a.currentTime, f = 440 * Math.pow(2, (m - 69) / 12), dur = 1.2 + Math.max(0, 72 - m) * .06;
+  const g = a.createGain(), lp = a.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(Math.min(9000, f * 9), t); lp.frequency.exponentialRampToValueAtTime(Math.max(300, f * 1.5), t + dur);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .006); g.gain.exponentialRampToValueAtTime(.0008, t + dur); g.connect(lp); lp.connect(BUS);
+  [[f, "triangle", 1], [f * 1.003, "sine", .7], [f * 2, "sine", .18]].forEach(([fr, ty, v]) => { const o = a.createOscillator(), og = a.createGain(); o.type = ty; o.frequency.value = fr; og.gain.value = v; o.connect(og); og.connect(g); o.start(t); o.stop(t + dur + .05); }); }
+const panel = $("#panel"), pbody = $("#pbody"); let openId = null;
+function openPanel(id, keepScroll) { const m = MOD(id); if (!m) return;
+  if(openId==='hobbies') unmountPastimes(!!keepScroll);
+  // 在替换内容前重置滚动位置，避免强制新面板同步排版。
+  const savedScroll = keepScroll ? pbody.scrollTop : 0;
+  if (!keepScroll) pbody.scrollTop = 0;
+  panel.inert=false;
+  const draft=keepScroll && $('#cq')?.value;
+  const expanded=keepScroll && !!pbody.querySelector('details[open]');
+  if(keepScroll && pbody.querySelector('video')){
+    // Keep the active player attached so switching languages never reloads a clip.
+    const translated=document.createElement('template');
+    translated.innerHTML=RENDER[m.type](m);
+    for(const sel of ['.eyebrow','.ptitle','.lede','.pick','.synopsis','.behind','.film-print']){
+      const replacement=translated.content.querySelector(sel);
+      if(replacement)pbody.querySelector(sel)?.replaceWith(replacement);
+    }
+  }else{
+    stopVideo();pbody.innerHTML=RENDER[m.type](m);
+  }
+  if(expanded && pbody.querySelector('details'))pbody.querySelector('details').open=true;
+  if(draft)$('#cq').value=draft;
+  if (keepScroll) pbody.scrollTop = savedScroll;
+  pbody.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.go)));
+  (INIT[m.type] || (() => {}))(m, pbody);
+  panel.classList.add("open"); panel.setAttribute("aria-hidden", "false"); document.body.classList.add("popen"); openId = id; }
+function closePanel() {
+  if(openId==='hobbies') unmountPastimes(false);
+  document.body.classList.remove("popen");
+  panel.inert=true;panel.classList.remove("open");panel.setAttribute("aria-hidden","true");
+  openId=null;stopVideo();
+}
+let SCENE_API = null; // 3D 部分准备好后挂上来
+function goTo(id) {
+  clearTimeout(goTo.t);
+  if(id!=="home"&&!openId&&!$("#hero").inert)previousFocus=document.activeElement;
+  for(const selector of ['#labels','#hero','#flat'])$(selector).inert=id!=="home";
+  pbody.querySelectorAll("video").forEach(v=>v.pause());
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("on", b.dataset.go === id));
+  if (id === "home") {
+    closePanel(); $("#hero").classList.remove("away"); $("#hint").classList.remove("away"); $("#labels").classList.remove("away");
+    if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});
+    previousFocus=null;SCENE_API && SCENE_API.home();return;
+  }
+  const m = MOD(id); if (!m) return;
+  $("#hero").classList.add("away"); $("#hint").classList.add("away"); $("#labels").classList.add("away");
+  const delay = SCENE_API ? SCENE_API.focus(id) : 0;
+  goTo.t = setTimeout(() => {openPanel(id);$("#pclose").focus({preventScroll:true})},openId?0:delay);
+}
+$("#pclose").onclick = () => goTo("home");
+addEventListener("keydown",e=>{if(viewer.open)return;if(e.key==="Escape")goTo("home")});
+/* hero / nav / brand */
+function renderHome(){
+  const h=SITE.hero, active=$('#nav button.on')?.dataset.go;
+  document.documentElement.lang=tr('zh-CN','en');
+  document.title=SITE.name+' · '+SITE.brand;
+  $('meta[name="description"]').content=h.sub;
+  $('.lbrand span').textContent=SITE.brand;
+  const toggle=$('#language');
+  toggle.innerHTML=icon('globe')+'<span>'+tr('EN','中文')+'</span>';
+  toggle.lang=tr('en','zh-CN');
+  toggle.title=tr('Switch to English','切换至中文');
+  toggle.setAttribute('aria-label',toggle.title);
+  for(const [id,zh,en] of [
+    ['logo','Josie 放映室首页','Josie’s screening room home'],
+    ['nav','网站导航','Main navigation'],['daynight','切换白天/夜晚','Toggle day and night'],
+    ['chatfab','作品问答','Portfolio Q&A'],['pclose','返回房间','Back to the room'],
+    ['lightbox','查看作品','Image viewer'],['prev','上一张','Previous image'],
+    ['next','下一张','Next image'],['dismiss','关闭大图','Close viewer']
+  ])$('#'+id).setAttribute('aria-label',tr(zh,en));
+  $('#zoom').textContent=tr('放大','Zoom in');
+  $('#hint').textContent=tr('拖动旋转　/　滚轮缩放　/　点击房间里的物件','Drag to rotate   /   Scroll to zoom   /   Select an object');
+  $('#stills').replaceChildren();
+  $("#brand").textContent=SITE.name; $(".logo span").textContent=SITE.brand;
+  $("#hi").textContent = h.hi || ""; $("#h1").innerHTML = richTitle(h.title || ""); $("#sub").textContent = h.sub || "";
+  $("#herobtns").innerHTML = [h.primary && `<button type="button" class="btn main" data-go="${esc(h.primary.go)}">${esc(h.primary.text)}</button>`, h.secondary && `<button type="button" class="btn ghost" data-go="${esc(h.secondary.go)}">${esc(h.secondary.text)}</button>`].filter(Boolean).join("");
+  $("#herobtns").querySelectorAll("[data-go]").forEach(b => b.onclick = () => goTo(b.dataset.go));
+  $("#nav").innerHTML = MODS.filter(m => m.nav !== false && m.type !== "chat").map(m => `<button type="button" data-go="${esc(m.id)}">${esc(m.label)}<small>${esc(m.en)}</small></button>`).join("");
+  $("#nav").querySelectorAll("button").forEach(b => {
+    b.classList.toggle('on',b.dataset.go===active);
+    b.onclick=()=>goTo(b.dataset.go);
+  });
+  const selected=$('#nav .on');
+  if(selected)selected.scrollIntoView({block:'nearest',inline:'nearest'});
+  $("#logo").onclick = () => goTo("home");
+  const chat = firstOf("chat"); if (chat) { const f = $("#chatfab"); f.hidden = false; f.querySelector("span").textContent = chat.label || "和我聊聊"; f.onclick = () => goTo(chat.id); }
+  if($("#chatfab i"))$("#chatfab i").outerHTML=icon("chat");
+  const pict={about:"camera",drama:"film",films:"film",journey:"book",culture:"globe",design:"pen",contact:"mail",hobbies:"music",chat:"chat"};
+  $("#flatgrid").innerHTML=MODS.map(m=>`<button data-go="${m.id}"><span style="width:35px">${icon(pict[m.id])}</span>${esc(m.label)}<small>${esc(m.en)}</small></button>`).join("");
+  $("#herobtns .main").insertAdjacentHTML("afterbegin",playMark);
+  $(".role").textContent=h.role;
+  const filmIndex=MOD('films').data.items.findIndex(item=>item.layout==='documentary');
+  const feature=MOD('films').data.items[filmIndex];
+  $('#feature').hidden=!feature;
+  if(feature){
+    $('#feature').innerHTML='<span>'+tr('纪录片','Documentary')+'</span><b>'+esc(feature.t)+'</b><time>'+feature.clips[0].dur+'</time>'+playMark;
+    $('#feature').onclick=()=>{front.set('films',filmIndex);goTo('films')};
+  }
+  h.stills.forEach(({go:id,item:i,art:key})=>{
+    const b=document.createElement("button");b.title=MOD(id).data.items[i].t;
+    b.innerHTML=`<img alt="${esc(b.title)}" src="${ART[key]}">`;
+    b.onclick=()=>{front.set(id,i);goTo(id)};$("#stills").append(b);
+  });
+  $("#flatgrid").querySelectorAll("button").forEach(b => b.onclick = () => goTo(b.dataset.go));
+  $("#daynight").onclick = () => { document.body.classList.toggle("night"); $("#daynight").textContent = document.body.classList.contains("night") ? "☀" : "☾"; SCENE_API && SCENE_API.night(document.body.classList.contains("night")); };
+}
+renderHome();
+$('#language').onclick=()=>{
+  lang=tr('en','zh');
+  try { localStorage.setItem('josie-language',lang); } catch {}
+  SITE=editions[lang]; MODS=SITE.modules;
+  $('#mebub').classList.remove('show');$('#toast').classList.remove('show');
+  renderHome();
+  SCENE_API?.translate();
+  if(openId)openPanel(openId,true);
+};
+function localizeTag(b,id){
+  const m=MOD(id);
+  b.textContent='';
+  const label=document.createElement('span');label.className='txt';
+  label.textContent=lang==='en' && (id==='culture'||id==='journey') ? m.en : m.label;
+  b.setAttribute('aria-label',m.label);
+  b.append(label);
+}
+const LOADER = (() => { const ring = $("#ring"), N = 24, cols = ["#cf4a2e","#26524d","#ffb84b","#ffdf9c"]; const beads = [];
+  for (let i = 0; i < N; i++) { const b = document.createElement("i"), a = i / N * Math.PI * 2 - Math.PI / 2; b.style.left = 50 + Math.cos(a) * 42 + "%"; b.style.top = 50 + Math.sin(a) * 42 + "%"; b.style.background = cols[i % cols.length]; ring.appendChild(b); beads.push(b); }
+  let p = 0, target = .12; const iv = setInterval(() => { p += (target - p) * .15; $("#pct").textContent = Math.round(p * 100); beads.forEach((b, i) => b.classList.toggle("on", i / N < p)); }, 60);
+  return { to(v, txt) { target = Math.max(target, v); if (txt) $("#ltxt").textContent = txt; }, done() { target = 1; setTimeout(() => { clearInterval(iv); $("#pct").textContent = 100; beads.forEach(b => b.classList.add("on")); $("#loader").classList.add("done"); }, 500); } };
+})();
+const THREE_SRC = ["vendor/three.min.js"];
+function loadScript(src, ms) { return new Promise((res, rej) => { const s = document.createElement("script"); s.src = src; const t = setTimeout(() => { s.remove(); rej(new Error("timeout")); }, ms); s.onload = () => { clearTimeout(t); res(); }; s.onerror = () => { clearTimeout(t); s.remove(); rej(new Error("fail")); }; document.head.appendChild(s); }); }
+async function loadThree() { if (window.THREE) return window.THREE; for (const src of THREE_SRC) { try { await loadScript(src, 6000); if (window.THREE) return window.THREE; } catch (e) {} } return null; }
+function webglOK() { try { const c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } }
+
+/* ---------- 搭积木的工具箱 ---------- */
+function makeKit(T) {
+  const grad = new T.DataTexture(new Uint8Array([140, 140, 140, 255, 200, 200, 200, 255, 245, 245, 245, 255]), 3, 1, T.RGBAFormat);
+  grad.minFilter = grad.magFilter = T.NearestFilter; grad.generateMipmaps = false; grad.needsUpdate = true;
+  const cache = new Map();
+  const M = (c, o) => { if (c && c.isMaterial) return c; const key = o ? null : c; if (key && cache.has(key)) return cache.get(key); const m = new T.MeshToonMaterial(Object.assign({ color: c, gradientMap: grad }, o || {})); if (key) cache.set(key, m); return m; };
+  const mesh = (g, c, o) => { const x = new T.Mesh(g, M(c, o)); x.castShadow = true; x.receiveShadow = true; return x; };
+  const at = (o, x = 0, y = 0, z = 0) => { o.position.set(x, y, z); return o; };
+  const rot = (o, x = 0, y = 0, z = 0) => { o.rotation.set(x, y, z); return o; };
+  const grp = (...k) => { const g = new T.Group(); k.forEach(c => c && g.add(c)); return g; };
+  const rrect = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+  const geoCache = new Map();
+  const rboxGeo = (w, h, d, r) => { r = Math.min(r, w / 2 - .001, h / 2 - .001, d / 2 - .001); const key = [w, h, d, r].map(v => v.toFixed(3)).join(); if (geoCache.has(key)) return geoCache.get(key);
+    const g = new T.ExtrudeGeometry(rrect(w - 2 * r, h - 2 * r, Math.max(.001, r * .2)), { depth: Math.max(.001, d - 2 * r), bevelEnabled: true, bevelSize: r, bevelThickness: r, bevelSegments: 3, curveSegments: 4 }); g.translate(0, 0, -(d - 2 * r) / 2); g.computeVertexNormals(); geoCache.set(key, g); return g; };
+  const K = {
+    T, M, mesh, at, rot, grp,
+    box: (w, h, d, c) => mesh(new T.BoxGeometry(w, h, d), c),
+    rbox: (w, h, d, c, r = .06) => mesh(rboxGeo(w, h, d, r), c),
+    cyl: (rt, rb, h, c, s = 24) => mesh(new T.CylinderGeometry(rt, rb, h, s), c),
+    sph: (r, c, s = 20) => mesh(new T.SphereGeometry(r, s, Math.round(s * .7)), c),
+    cone: (r, h, c, s = 20) => mesh(new T.ConeGeometry(r, h, s), c),
+    tor: (R, r, c, a = Math.PI * 2) => mesh(new T.TorusGeometry(R, r, 10, 32, a), c),
+    tex(w, h, draw) { const cv = document.createElement("canvas"); cv.width = w; cv.height = h; draw(cv.getContext("2d"), w, h); const t = new T.CanvasTexture(cv); t.anisotropy = 4; return t; },
+    plane(w, h, map, basic) { const m = basic ? new T.MeshBasicMaterial({ map, transparent: true }) : M(null, { map, color: "#ffffff", transparent: true }); m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; /* 贴面往前顶，防闪烁 */ const x = new T.Mesh(new T.PlaneGeometry(w, h), m); x.receiveShadow = !basic; return x; },
+    /* 挂在墙上的板子（软木板、黑板、菜单、地图……）：draw(ctx,w,h) 画内容 */
+    board(w, h, frame, draw, face = "z") { const g = grp(K.rbox(w + .2, h + .2, .12, frame, .05)); const p = K.plane(w, h, K.tex(Math.round(w * 160), Math.round(h * 160), draw)); at(p, 0, 0, .07); g.add(p); if (face === "x") g.rotation.y = Math.PI / 2; return g; },
+    books(n, cols, h = .9, seed = 1) { const g = grp(); let x = 0; for (let i = 0; i < n; i++) { const bw = .12 + ((i * 7 + seed) % 5) * .025, bh = h * (.78 + ((i * 13 + seed) % 6) * .045); g.add(at(K.rbox(bw, bh, h * .62, cols[(i + seed) % cols.length], .015), x + bw / 2, bh / 2, 0)); x += bw + .015; } g.children.forEach(c => c.position.x -= x / 2); return g; },
+    plant(pot = "#E9C9A8", leaf = "#7E9A76", s = 1) { const g = grp(at(K.cyl(.32 * s, .24 * s, .5 * s, pot), 0, .25 * s, 0)); for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, l = K.sph(.22 * s, i % 2 ? leaf : "#97B08D", 10); l.scale.set(.7, 1.5, .4); at(l, Math.cos(a) * .16 * s, .78 * s + (i % 3) * .1 * s, Math.sin(a) * .16 * s); l.rotation.set(Math.sin(a) * .5, -a, Math.cos(a) * .5); g.add(l); } return g; },
+    bottle(c, h = .9, w = .14) { return grp(at(K.cyl(w, w, h * .62, c, 14), 0, h * .31, 0), at(K.cyl(w * .4, w, h * .14, c, 14), 0, h * .69, 0), at(K.cyl(w * .38, w * .38, h * .24, c, 12), 0, h * .88, 0), at(K.cyl(w * .42, w * .42, .05, "#2B2B33", 12), 0, h * 1.01, 0)); },
+    mug(c = "#FFFDF9") { const g = grp(at(K.cyl(.2, .18, .38, c, 18), 0, .19, 0)); const hd = K.tor(.11, .03, c); at(hd, .22, .2, 0); hd.rotation.y = 0; g.add(hd); return g; },
+    stool(seat = "#E2434F", leg = "#2B2B33", h = 1.6) { const g = grp(at(K.cyl(.42, .42, .14, seat), 0, h, 0)); [0, 1, 2].forEach(i => { const a = i / 3 * Math.PI * 2, l = K.cyl(.035, .035, h, leg, 8); at(l, Math.cos(a) * .26, h / 2, Math.sin(a) * .26); l.rotation.set(Math.sin(a) * -.12, 0, Math.cos(a) * .12); g.add(l); }); g.add(at(K.tor(.27, .025, leg), 0, h * .4, 0)).children.slice(-1)[0].rotation.x = Math.PI / 2; return g; },
+    chair(c = "#F4EEE6", leg = "#8C6A55") { const g = grp(at(K.rbox(1.2, .14, 1.1, c, .05), 0, 1.15, 0), at(K.rbox(1.2, 1.2, .14, c, .05), 0, 1.8, -.5)); [[-.5, -.45], [.5, -.45], [-.5, .45], [.5, .45]].forEach(([x, z]) => g.add(at(K.cyl(.05, .05, 1.15, leg, 8), x, .57, z))); return g; },
+    table(r = 1, h = 1.5, top = "#F4EEE6", leg = "#2B2B33") { return grp(at(K.cyl(r, r, .1, top, 32), 0, h, 0), at(K.cyl(.07, .07, h, leg, 10), 0, h / 2, 0), at(K.cyl(.45, .5, .06, leg, 20), 0, .03, 0)); },
+    lamp(c = "#E2434F") { const g = grp(at(K.cyl(.32, .36, .08, "#2B2B33"), 0, .04, 0), at(K.cyl(.03, .03, 3.6, "#2B2B33", 8), 0, 1.8, 0)); const sh = K.cone(.5, .55, c, 24); at(sh, 0, 3.7, 0); g.add(sh); const b = new T.Mesh(new T.SphereGeometry(.14, 12, 8), new T.MeshBasicMaterial({ color: "#FFF1C4" })); at(b, 0, 3.45, 0); g.add(b); g.userData.bulb = b; return g; },
+    neon(text, color = "#FF5FA2", w = 3.2, h = 1.1) { const t = K.tex(640, 220, (x, W, H) => { x.clearRect(0, 0, W, H); const fam = "'Caveat','ZCOOL KuaiLe','PingFang SC','Noto Sans SC','Microsoft YaHei',cursive"; x.font = `bold 100px ${fam}`; const fit = Math.min(170, 100 * (W * .82) / Math.max(1, x.measureText(text).width), H * .78); x.font = `bold ${Math.round(fit)}px ${fam}`; x.textAlign = "center"; x.textBaseline = "middle"; x.shadowColor = color; x.shadowBlur = 28; x.fillStyle = "#fff"; for (let i = 0; i < 3; i++) x.fillText(text, W / 2, H / 2); x.shadowBlur = 0; x.strokeStyle = color; x.lineWidth = 3; x.strokeText(text, W / 2, H / 2); }); return K.plane(w, h, t, true); },
+    text(ctx, s, x, y, size, color, font = "'Caveat','ZCOOL KuaiLe',cursive", align = "center") { ctx.font = `${size}px ${font}`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "middle"; ctx.fillText(s, x, y); }
+  };
+  return K;
+}
+const BASES = ["island", "grass", "cloud", "water", "rock", "pedestal", "none"];
+function buildBase(K, P, root, state) {
+  const { T, at, grp } = K; const kind = BASES.includes(P.base) ? P.base : "island"; const acc = COL().accent;
+    const sh = K.plane(20, 20, K.tex(256, 256, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w / 2); g.addColorStop(0, "rgba(28,35,66,.28)"); g.addColorStop(1, "rgba(28,35,66,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); }), true);
+    sh.rotation.x = -Math.PI / 2; sh.position.y = -1.18; root.add(sh);
+ }
+function buildRoom(K, P, root, state) {
+  const { T } = K;
+  buildBase(K, P, root, state);
+  // floor
+  const fs = P.floorStyle || (P.floorTiles ? "tiles" : "planks");
+  const ft = K.tex(512, 512, (x, w, h) => { if (fs === "plain") { x.fillStyle = P.floor; x.fillRect(0, 0, w, h); for (let i = 0; i < 700; i++) { x.fillStyle = i % 2 ? P.floor2 : "rgba(0,0,0,.05)"; x.globalAlpha = .5; x.fillRect((i * 97) % w, (i * 61) % h, 3 + i % 4, 3 + i % 3); } x.globalAlpha = 1; return; }
+    if (fs === "tiles") { const n = 8; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { x.fillStyle = (i + j) % 2 ? P.floor : P.floor2; x.fillRect(i * w / n, j * h / n, w / n, h / n); } return; }
+    x.fillStyle = P.floor; x.fillRect(0, 0, w, h); for (let i = 0; i < 8; i++) { x.fillStyle = i % 2 ? P.floor2 : P.floor; x.globalAlpha = .55; x.fillRect(0, i * 64, w, 64); x.globalAlpha = 1; x.fillStyle = "rgba(60,40,30,.16)"; x.fillRect(0, i * 64, w, 2); const off = (i * 173) % w; x.fillRect(off, i * 64, 2, 64); } });
+  const floor = K.box(12, .3, 12, K.M(null, { map: ft, color: "#ffffff" })); at3(floor, 0, -.15, 0); floor.castShadow = false; root.add(floor);
+  // walls
+  const wt = K.tex(256, 512, (x, w, h) => { x.fillStyle = P.wall; x.fillRect(0, 0, w, h); if (P.wall2) { x.fillStyle = P.wall2; x.fillRect(0, h * .72, w, h * .28); x.fillStyle = "rgba(255,255,255,.5)"; x.fillRect(0, h * .72, w, 4); } if (P.wallStripes) { x.fillStyle = P.wallStripes; for (let i = 0; i < w; i += 32) x.fillRect(i, 0, 10, h * .72); } });
+  const wm = K.M(null, { map: wt, color: "#ffffff" });
+  const W = P.walls === false || P.walls === "none" ? "" : P.walls === "back" ? "b" : P.walls === "left" ? "l" : "bl"; state.walls = W;
+  const back = K.box(12.3, 8, .3, wm); at3(back, -.15, 4, -6.15); const left = K.box(.3, 8, 12, wm); at3(left, -6.15, 4, 0);
+  if (W.includes("b")) root.add(back); if (W.includes("l")) root.add(left);
+  if (W.includes("b")) root.add(at3(K.box(12.6, .25, .5, P.trim), -.15, 8.1, -6.1), at3(K.box(12, .3, .06, P.trim), 0, .15, -5.98));
+  if (W.includes("l")) root.add(at3(K.box(.5, .25, 12.3, P.trim), -6.1, 8.1, 0), at3(K.box(.06, .3, 12, P.trim), -5.98, .15, 0));
+  // rug
+  if (P.rug) { const rt = K.tex(512, 512, (x, w, h) => { x.clearRect(0, 0, w, h); for (let i = 6; i > 0; i--) { x.fillStyle = i % 2 ? P.rug : P.rug2; x.beginPath(); x.arc(w / 2, h / 2, i * 40, 0, 7); x.fill(); } x.fillStyle = P.rug2; x.beginPath(); x.arc(w / 2, h / 2, 22, 0, 7); x.fill(); });
+    const rug = K.plane(5.2, 5.2, rt); rug.rotation.x = -Math.PI / 2; at3(rug, P.rugAt ? P.rugAt[0] : 1.2, .02, P.rugAt ? P.rugAt[1] : .8); root.add(rug); }
+  // window on the left wall
+  if (P.window !== false && W.includes("l")) { const wz = P.windowZ == null ? -1.6 : P.windowZ, wy = P.windowY || 4.8;
+    const day = K.tex(256, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#8EC5FF"); g.addColorStop(1, "#E8F4FF"); x.fillStyle = g; x.fillRect(0, 0, w, h); x.fillStyle = "#fff"; [[60, 70], [170, 50], [120, 130]].forEach(([cx, cy]) => { for (let i = 0; i < 4; i++) { x.beginPath(); x.arc(cx + i * 16 - 24, cy + (i % 2) * 6, 20, 0, 7); x.fill(); } }); x.fillStyle = "#B9D2A8"; x.fillRect(0, h * .82, w, h * .18); });
+    const night = K.tex(256, 256, (x, w, h) => { x.fillStyle = "#1B2148"; x.fillRect(0, 0, w, h); x.fillStyle = "#FFF6C9"; x.beginPath(); x.arc(185, 60, 24, 0, 7); x.fill(); x.fillStyle = "#1B2148"; x.beginPath(); x.arc(198, 52, 22, 0, 7); x.fill(); for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${.3 + (i % 5) * .12})`; x.fillRect((i * 67) % w, (i * 41) % (h * .7), 2, 2); } for (let i = 0; i < 9; i++) { const bw = 24 + (i % 3) * 8, bh = 40 + (i * 29) % 70; x.fillStyle = "#2B3563"; x.fillRect(i * 30, h - bh, bw, bh); x.fillStyle = "#FFD36E"; for (let j = 0; j < 6; j++) if ((i + j) % 3 === 0) x.fillRect(i * 30 + 6 + (j % 2) * 10, h - bh + 8 + Math.floor(j / 2) * 12, 4, 5); } });
+    const glass = K.plane(2.6, 2.3, day, true); glass.rotation.y = Math.PI / 2; at3(glass, -5.96, wy, wz);
+    const fr = K.M("#FFFDF9"); const wg = K.grp(glass, at3(K.box(.16, .14, 2.9, fr), -5.9, wy + 1.22, wz), at3(K.box(.16, .14, 2.9, fr), -5.9, wy - 1.22, wz), at3(K.box(.16, 2.6, .14, fr), -5.9, wy, wz + 1.38), at3(K.box(.16, 2.6, .14, fr), -5.9, wy, wz - 1.38), at3(K.box(.1, 2.3, .07, fr), -5.9, wy, wz), at3(K.box(.1, .07, 2.6, fr), -5.9, wy, wz), at3(K.rbox(.55, .1, 3.1, fr, .03), -5.75, wy - 1.32, wz));
+    root.add(wg); state.windows.push({ m: glass.material, day, night }); }
+  // string lights
+  if (P.lights) { const bm = []; const strand = (a, b, n) => { for (let i = 0; i <= n; i++) { const t = i / n, p = a.clone().lerp(b, t); p.y -= Math.sin(t * Math.PI * 3) ** 2 * .35; const m = new T.MeshBasicMaterial({ color: "#FFF4D6" }); const s = new T.Mesh(new T.SphereGeometry(.07, 8, 6), m); s.position.copy(p); root.add(s); bm.push(m); } };
+    if (W.includes("b")) strand(new T.Vector3(-5.9, 7.6, -5.9), new T.Vector3(6, 7.6, -5.9), 22); if (W.includes("l")) strand(new T.Vector3(-5.9, 7.6, -5.9), new T.Vector3(-5.9, 7.6, 6), 22); state.bulbs.push(...bm); }
+}
+function at3(o, x, y, z) { o.position.set(x, y, z); return o; }
+
+/* ---------- 场景预设：每个场景 = 配色 + 物件；每个物件是一个“槽位”，可以挂一个模块 ---------- */
+const SCENES = {
+  studio: { name: "工作台", loading: "正在收拾桌面…", P: { floor: "#E8D6BF", floor2: "#DCC6AA", wall: "#ECE7F1", wall2: "#E2DCEB", trim: "#FFFDF9", island: "#F2E3C6", island2: "#D9C7A6", rug: "#F9C6CC", rug2: "#FFFDF9", lights: true },
+    build(K,S,slot) {
+      const {at,rot,grp,rbox,box,sph,cyl,tor,plane,T}=K;
+      const wood='#945335',cream='#fff0d3',green='#2d6259',black='#292a2c',red='#c43d24',gold='#ffb533';
+      const library=new T.TextureLoader();
+      const art=(key,w,h)=>plane(w,h,library.load(ART[key]),true);
+      function place(key,obj,x,y,z,angle=0){
+        at(obj,x,y,z);obj.rotation.y=angle;S.add(obj);
+        if(key)slot(key,obj,[]);
+        return obj;
+      }
+      const frame=(key,w,h,c=cream)=>grp(rbox(w+.17,h+.17,.13,c,.05),at(art(key,w,h),0,0,.071));
+      const palette=[red,cream,gold,'#417773','#303f54','#db8b5a'];
+      // 木质地台与挂画
+      place(null,rbox(12.53,.5,12.53,wood,.16),-.13,-.5,-.13);
+      place(null,rbox(12.44,.15,12.44,'#f6cca3',.06),-.13,-.28,-.13);
+      const pictures=grp(at(frame('fiddle',1.78,3.17),-1.03,0,0),at(frame('wrestler',1.78,3.17),1.03,0,0));
+      place('posters',pictures,-5.88,5.05,2.72,Math.PI/2);
+      const board=grp(rbox(4.05,2.17,.16,wood),at(box(3.87,1.99,.05,'#cf8b54'),0,0,.09));
+      const logo=K.tex(450,220,(x,w,h)=>{
+        x.fillStyle=cream;x.fillRect(0,0,w,h);K.text(x,'Josie',w/2,90,110,red,'Georgia');
+        K.text(x,'FILM   STUDIO',w/2,175,31,green,'Georgia');
+      });
+      board.add(at(plane(1.97,.97,logo,true),-.76,.06,.128),at(rot(frame('josie',1.26,1.24),0,0,-.095),1.075,-.02,.19));
+      [-1.3,.2,1.15].forEach((x,i)=>board.add(at(sph(.071,[green,red,gold][i]),x,.66,.27)));
+      place('cork',board,-1.08,5.72,-5.86);
+      // 电脑与剪辑台
+      S.add(at(rbox(6.2,.25,2.15,cream,.08),-.88,2.13,-4.64));
+      for(const x of [-3.65,1.9])for(const z of [-5.43,-3.85])S.add(at(cyl(.085,.11,2.1,wood,10),x,1.04,z));
+      const computer=grp(rbox(2.75,1.6,.17,black),at(art('map',2.56,1.44),0,0,.1),
+        at(box(.13,.42,.12,black),0,-.98,0),at(rbox(1,.07,.55,black),0,-1.16,0),
+        at(rbox(1.65,.1,.58,'#acc4bf',.03),0,-1.14,.91));
+      place('laptop',computer,-1.18,3.46,-5,.17);
+      place(null,K.chair('#538e84'),-.92,0,-2.76,Math.PI-.25);
+      S.add(at(K.plant(cream,green,1.16),-3.47,2.27,-5),at(K.books(6,palette,.69),1.3,2.27,-5.17),at(K.mug(red),.82,2.27,-4.1));
+      S.steamAt.push([.82,2.7,-4.1]);
+      // 一架书、一盏灯
+      const shelf=grp(at(box(2.57,4.03,.1,wood),0,2.02,-.49));
+      [-1.29,1.29].forEach(x=>shelf.add(at(rbox(.14,4.25,1.15,wood),x,2.12,0)));
+      for(let i=0;i<4;i++){
+        shelf.add(at(rbox(2.7,.14,1.18,'#bb7450'),0,.16+1.33*i,0));
+        if(i<3)shelf.add(at(K.books(11-i,palette,1.05,i),i===1?.19:-.12,.25+1.33*i,.04));
+      }
+      shelf.add(at(K.plant(cream,green,1.3),.47,4.23,0),at(K.mug(gold),-.71,4.23,.13));
+      place('books',shelf,4.42,0,-5.2);
+      const lamp=K.lamp(gold);place(null,lamp,-5.14,0,-4.35);S.lampBulbs.push(lamp.userData.bulb);S.lampAt.push([-4.9,3.46,-4.12]);
+      // 电视柜，显示横版成片海报
+      const tv=grp(at(rbox(4.08,1.15,1.44,wood,.12),0,.74,0),
+        at(rbox(3.8,2.25,.27,black),0,2.64,0),at(art('shadow-wide',3.57,2.04),0,2.64,.145));
+      for(const x of [-1.53,1.53])tv.add(at(box(.12,.65,.12,black),x,1.41,0),at(cyl(.11,.07,.32,wood),x,.16,.4));
+      for(const x of [-1.29,0,1.29])tv.add(at(rbox(1.23,.88,.1,'#f2ae69',.04),x,.76,.73),at(sph(.078,wood),x,.81,.83));
+      place('tv',tv,-5.02,0,-1.23,1.49);
+      // 六弦木吉他
+      const guitar=grp();
+      for(const [y,r] of [[.84,.77],[1.65,.6]]){
+        guitar.add(at(rot(cyl(r,r,.39,wood,36),Math.PI/2,0,0),0,y,0),
+          at(rot(cyl(r-.06,r-.06,.06,'#ffb348',36),Math.PI/2,0,0),0,y,.21));
+      }
+      guitar.add(at(box(.24,2.24,.15,wood),0,2.98,.1),at(rbox(.4,.64,.2,wood),0,4.12,.09),
+        at(rot(cyl(.24,.24,.055,black,24),Math.PI/2,0,0),0,1.49,.25),at(tor(.28,.028,cream),0,1.49,.27),
+        at(rbox(.58,.13,.07,wood,.02),0,.8,.25));
+      for(let i=0;i<6;i++)guitar.add(at(box(.012,3.28,.013,cream),i*.034-.085,2.46,.29),
+        at(sph(.063,gold),i%2?.23:-.23,3.99+Math.floor(i/2)*.16,.1));
+      guitar.rotation.z=-.14;place('guitar',guitar,-4.9,0,3.13,1.18);
+      S.add(at(K.plant('#f9e8cc','#468366',1.93),-4.85,0,4.98));
+      // 画架与校园 IP
+      const easel=grp(at(frame('sun',1.97,2.79),0,2.87,0),at(rbox(2.56,.16,.45,wood),0,1.33,.03));
+      for(const s of [-1,1])easel.add(at(rot(box(.13,4.5,.15,wood),0,0,s*.18),s*.59,2.25,-.12));
+      easel.add(at(rot(box(.14,3.1,.14,wood),.34,0,0),0,1.48,-.51));
+      place('easel',easel,4.95,0,-1.7,-.35);
+      // 红色电话与小圆桌
+      place(null,K.table(1.04,1.28,cream,wood),-1.5,0,3.98);
+      const handset=grp(at(rbox(1.21,.45,.86,red,.14),0,.24,0),at(rbox(1.47,.25,.32,red,.1),0,.67,-.19),
+        at(rot(cyl(.29,.29,.08,cream),.32,0,0),0,.45,.15),at(cyl(.13,.13,.12,red),0,.47,.17));
+      for(const s of [-1,1])handset.add(at(rbox(.43,.38,.47,red,.14),s*.58,.58,-.19));
+      place('phone',handset,-1.5,1.34,3.98,1.05);
+      S.add(at(K.plant('#e77c53',green,1.44),4.87,0,3.77));
+    }
+  }
+};
+/* ---------- 小人（形象全部来自 SITE.avatar 配置，不需要真人照片） ---------- */
+function buildAvatar(K, cfg) {
+  const { T, at, grp } = K; cfg = Object.assign({ skin: "#F6DDD2", hair: "#2A2238", top: "#F9C6CC", bottom: "#2B3563", style: "pants", accessory: "none", shoes: "#FBF8F3" }, cfg || {});
+  const root = grp(), body = grp(); root.add(body);
+  const legs = [-1, 1].map(sd => { const h = grp(at(K.cyl(.06, .055, .4, cfg.skin, 12), 0, -.2, 0), at(K.rbox(.16, .11, .27, cfg.shoes, .05), 0, -.43, .04)); at(h, sd * .11, .5, 0); body.add(h); return h; });
+  if (cfg.style === "pants") { body.add(at(K.cyl(.27, .3, .3, cfg.bottom, 24), 0, .78, 0)); legs.forEach(l => l.add(at(K.cyl(.09, .085, .36, cfg.bottom, 12), 0, -.08, 0))); }
+  else body.add(at(K.cyl(.27, .5, .7, cfg.bottom, 32), 0, .8, 0));
+  body.add(at(K.cyl(.22, .27, .45, cfg.top, 28), 0, 1.3, 0)); const sh = K.sph(.24, cfg.top, 20); sh.scale.set(1.15, .4, .8); at(sh, 0, 1.5, 0); body.add(sh);
+  body.add(at(K.cyl(.07, .07, .16, cfg.skin, 10), 0, 1.6, 0));
+  const arms = [-1, 1].map(sd => { const a = grp(at(K.cyl(.08, .095, .5, cfg.top, 12), 0, -.25, 0), at(K.sph(.065, cfg.skin, 12), 0, -.53, 0)); at(a, sd * .33, 1.48, 0); a.rotation.z = sd * .22; body.add(a); return a; });
+  const head = grp(); at(head, 0, 2.08, 0); body.add(head);
+  head.add(K.sph(.5, cfg.skin, 36));
+  const hm = K.M(cfg.hair, {}); const back = new T.Mesh(new T.SphereGeometry(.545, 36, 26, Math.PI / 2 + .95, Math.PI * 2 - 1.9, 0, Math.PI * .8), hm); back.castShadow = true; head.add(back);
+  const cap = new T.Mesh(new T.SphereGeometry(.55, 36, 18, 0, Math.PI * 2, 0, .95), hm); cap.castShadow = true; at(cap, 0, .02, .01); head.add(cap);
+  head.add(at(K.sph(.31,cfg.hair),.02,.49,-.29));
+  for(const side of [-1,1]){const lock=K.sph(.2,cfg.hair);lock.scale.set(.67,1.78,1);head.add(at(lock,.43*side,-.11,.11));}
+  const bangs=K.sph(.23,cfg.hair);bangs.scale.set(1.22,.52,.64);bangs.rotation.z=-.35;head.add(at(bangs,.139,.282,.36));
+  const eyeM = K.M("#2A2238"), eyes = [-1, 1].map(sd => { const e = K.sph(.075, eyeM, 14); e.scale.set(.85, 1.25, .6); at(e, sd * .17, -.04, .46); head.add(e); const hl = new T.Mesh(new T.SphereGeometry(.025, 8, 6), new T.MeshBasicMaterial({ color: "#fff" })); at(hl, sd * .17 + .025, -.0, .52); head.add(hl); return e; });
+  [-1, 1].forEach(sd => { const b = new T.Mesh(new T.CircleGeometry(.07, 16), new T.MeshBasicMaterial({ color: "#F4A6B0", transparent: true, opacity: .6 })); at(b, sd * .28, -.17, .43); b.rotation.y = sd * .5; head.add(b); });
+  const mouth = K.tor(.05, .012, "#C8394A", Math.PI); mouth.rotation.z = Math.PI; at(mouth, 0, -.2, .48); head.add(mouth);
+  if (cfg.accessory === "flower") { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; head.add(at(K.sph(.07, ["#F9C6CC", "#FFFDF9", "#F5A623", "#E2434F"][i % 4], 10), Math.cos(a) * .47, .32 + Math.sin(a * 2) * .02, Math.sin(a) * .47)); } }
+  if (cfg.accessory === "cap") { const c = new T.Mesh(new T.SphereGeometry(.57, 32, 14, 0, Math.PI * 2, 0, 1.25), K.M(cfg.capColor || "#E2434F")); at(c, 0, .05, 0); head.add(c); const brim = K.cyl(.32, .32, .04, cfg.capColor || "#E2434F", 24); brim.scale.z = .7; at(brim, 0, .28, .46); brim.rotation.x = .25; head.add(brim); }
+  if (cfg.accessory === "glasses") { [-1, 1].forEach(sd => head.add(at(K.tor(.11, .015, "#1C2342"), sd * .17, -.04, .5))); head.add(at(K.box(.12, .02, .02, "#1C2342"), 0, -.02, .52)); }
+  if (cfg.accessory === "bow") { const b1 = K.cone(.12, .22, "#E2434F", 12), b2 = K.cone(.12, .22, "#E2434F", 12); b1.rotation.z = Math.PI / 2; b2.rotation.z = -Math.PI / 2; head.add(at(b1, -.42, .38, .06), at(b2, -.2, .38, .06), at(K.sph(.06, "#C8394A"), -.31, .38, .06)); }
+  root.userData = { body, head, arms, eyes, legs };
+  return root;
+}
+
+/* ---------- 把所有东西组装起来 ---------- */
+async function boot3D() {
+  if (!webglOK()) return false;
+  LOADER.to(.2,tr("正在请 3D 引擎…","Starting the 3D engine…"));
+  const T = await loadThree(); if (!T) return false;
+  const room = SITE.room && typeof SITE.room === "object" ? SITE.room : null;
+  const CUSTOM = { name: "小房间", loading: "正在布置房间…", P: Object.assign({}, SCENES.studio.P, { lights: false }), build() {} };
+  let preset = SCENES[SITE.scene];
+  if (!preset) { preset = (SITE.scene === "custom" || room) ? CUSTOM : SCENES.studio; if (SITE.scene && SITE.scene !== "custom" && !room) { console.warn("没有这个场景：" + SITE.scene); setTimeout(() => toast("没有找到场景「" + SITE.scene + "」，先用工作台代替"), 2500); } }
+  const P = Object.assign({}, preset.P, (room && room.colors) || {});
+  { const q = location.search.match(/[?&]base=(\w+)/); P.base = q ? q[1] : (SITE.base || (room && room.base) || preset.P.base || "island"); }
+  LOADER.to(.45, (room && room.loading) || preset.loading);
+  const canvas = $("#gl"), phone = isPhone();
+  let renderer; try { renderer = new T.WebGLRenderer({ canvas, antialias: !phone, alpha: true, powerPreference: "high-performance" }); } catch (e) { return false; }
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(30, 1, .4, 200);
+  const hemi = new T.HemisphereLight("#FFFFFF", "#B8A898", .5); scene.add(hemi);
+  const sun = new T.DirectionalLight("#FFF6EA", .62); sun.position.set(8, 16, 10); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 50 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; scene.add(sun);
+  const K = makeKit(T), root = new T.Group(); scene.add(root);
+  const state = { windows: [], bulbs: [], anim: [] };
+  buildRoom(K, P, root, state);
+  // build scene props + collect slots
+  const S = { add: (...o) => o.forEach(x => root.add(x)), lampBulbs: [], lampAt: [], steamAt: [], spin: [] }, slots = [];
+  const addSlot = (key, obj, suggest) => slots.push({ key, obj, suggest: suggest || [] });
+  preset.build(K, S, addSlot);
+  root.traverse(o => { if (o.isMesh && o.material && o.material.transparent) o.castShadow = false; });
+  const lamps = S.lampAt.map(p => { const l = new T.PointLight("#FFC983", 0, 9, 1.6); l.position.set(...p); scene.add(l); return l; });
+  // steam puffs
+  const steamTex = K.tex(64, 64, (x, w, h) => { const g = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); g.addColorStop(0, "rgba(255,255,255,.9)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+  const steam = []; S.steamAt.forEach(p => { for (let i = 0; i < 5; i++) { const s = new T.Sprite(new T.SpriteMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: .6 })); s.userData = { p, k: i / 5 }; s.scale.setScalar(.4); root.add(s); steam.push(s); } });
+  // dust
+  const dGeo = new T.BufferGeometry(), dN = 120, dPos = new Float32Array(dN * 3); for (let i = 0; i < dN; i++) { dPos[i * 3] = (Math.random() - .5) * 12; dPos[i * 3 + 1] = Math.random() * 7.5; dPos[i * 3 + 2] = (Math.random() - .5) * 12; }
+  dGeo.setAttribute("position", new T.BufferAttribute(dPos, 3)); const dust = new T.Points(dGeo, new T.PointsMaterial({ color: "#FFFFFF", size: .06, transparent: true, opacity: .55, depthWrite: false, map: steamTex })); root.add(dust);
+  // avatar
+  const av = buildAvatar(K, SITE.avatar); const AVP = (room && room.avatarAt) || preset.avatarAt || [1.8, 0, 1.3]; at3(av, ...AVP); root.add(av);
+  av.scale.setScalar(1.13);
+  LOADER.to(.75,tr("快好了…","Almost ready…"));
+
+  // assign modules → slots
+  const used = new Set(), items = {};
+  const placeable = MODS.filter(m => m.object !== false && !(m.type === "chat" && m.object == null));
+  placeable.filter(m => typeof m.object === "string").forEach(m => { const s = slots.find(x => x.key === m.object && !used.has(x.key)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
+  placeable.filter(m => !items[m.id]).forEach(m => { const s = slots.find(x => !used.has(x.key) && x.suggest.includes(m.type)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
+  placeable.filter(m => !items[m.id]).forEach(m => { const s = slots.find(x => !used.has(x.key)); if (s) { used.add(s.key); items[m.id] = { m, s }; } });
+  const HOME = { t: new T.Vector3(.15, 2.35, .15), r: phone ? 48 : 35, th: .78, ph: .51 };
+  const hits = [], hitMat = new T.MeshBasicMaterial({ visible: false });
+  Object.values(items).forEach(it => { const bb = new T.Box3().setFromObject(it.s.obj), c = bb.getCenter(new T.Vector3()), sz = bb.getSize(new T.Vector3());
+    it.anchor = new T.Vector3(c.x, bb.max.y + .35, c.z); it.base = it.s.obj.position.clone(); it.h = 0;
+    const hb = new T.Mesh(new T.BoxGeometry(sz.x + .4, sz.y + .4, sz.z + .4), hitMat); hb.position.copy(c); hb.userData.id = it.m.id; scene.add(hb); hits.push(hb);
+    const th = c.x < -4.6 ? 1.2 : c.z < -4.2 ? .42 : .78; it.view = { t: c.clone(), r: Math.min(15, Math.max(8, Math.max(sz.x, sz.y, sz.z) * 2.2 + 6)) * (phone ? 1.35 : 1), th, ph: .32 };
+    const b = document.createElement("button"); b.type="button";b.className="tag";localizeTag(b,it.m.id);
+    b.addEventListener("click", () => goTo(it.m.id)); b.addEventListener("mouseenter", () => { hoverTag = it.m.id; }); b.addEventListener("mouseleave", () => { hoverTag = null; });
+    $("#labels").appendChild(b);it.tag=b; });
+  function measureTags(){
+    Object.values(items).forEach(it=>{it.width=it.tag.offsetWidth;});
+  }
+  measureTags();
+  addEventListener('resize',measureTags);
+  const avHit = new T.Mesh(new T.BoxGeometry(1.45, 3.5, 1.45), hitMat); avHit.position.set(AVP[0], 1.4, AVP[2]); avHit.userData.id = "__me"; scene.add(avHit); hits.push(avHit);
+
+  // camera rig
+  const cam = { t: HOME.t.clone(), r: HOME.r + 8, th: HOME.th - .5, ph: HOME.ph + .1 }; let goal = Object.assign({}, HOME, { t: HOME.t.clone() });
+  let userTh = 0, userPh = 0, userR = 0, mx = 0, my = 0, hoverId = null, hoverTag = null, focusId = null;
+  const ray = new T.Raycaster(), ptr = new T.Vector2();
+  // 只调整 WebGL 画布和阴影，文字、面板和点击区域始终使用原始 CSS 尺寸。
+  const levels = [
+    { fps: 30, scale: .75, maxRatio: 1, shadow: 1024, every: 4 },
+    { fps: 60, scale: .9, maxRatio: 1.25, shadow: 1024, every: 2 },
+    { fps: Infinity, scale: 1, maxRatio: phone ? 1.5 : 2, shadow: phone ? 1024 : 2048, every: 1 }
+  ];
+  let level = 2, sampleStart = 0, draws = 0, healthy = 0, retryAt = 0;
+  let lastDraw = null, nextDraw = 0, motionStart = 0, shadowFrame = 0;
+  function applyQuality() {
+    const q = levels[level], size = Math.min(q.shadow, renderer.capabilities.maxTextureSize);
+    const ratio = Math.min((devicePixelRatio || 1) * q.scale, q.maxRatio);
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, ratio);
+    sun.shadow.mapSize.set(size, size);
+    if (sun.shadow.map) sun.shadow.map.setSize(size, size);
+    shadowFrame = 0;
+    healthy = draws = 0;
+    sampleStart = performance.now() + 400; // 不把首次编译和调整画布的耗时算进样本
+  }
+  function measure(now) {
+    if (now < sampleStart) return;
+    draws++;
+    if (now - sampleStart < 1250) return;
+    const fps = draws * 1000 / (now - sampleStart);
+    draws = 0;
+    sampleStart = now;
+    const lower = fps < 28 ? 0 : fps < 46 ? 1 : 2;
+    if (lower < level) {
+      level = lower;
+      retryAt = now + 15000;
+      applyQuality();
+    } else if (level < 2) {
+      // 低档有帧率上限。连续达到上限附近才试升一档，避免频繁切换。
+      healthy = fps >= levels[level].fps * .94 ? healthy + 1 : 0;
+      if (healthy >= 4 && now >= retryAt && !focusId) {
+        level++;
+        applyQuality();
+      }
+    }
+  }
+  function wake() {
+    motionStart = performance.now();
+    nextDraw = 0;
+    shadowFrame = 0;
+  }
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    applyQuality();
+    const stack=w<=760 && h>510;
+    camera.fov=30;camera.setViewOffset(w,h,stack?0:-w*.167,stack?h*.125:-24,w,h);
+    HOME.r=stack ? Math.max(47, 36.8*h/w, 31*h/Math.max(245,h-275)) : Math.max(36.2, 58*h/w, 31*h/Math.max(260,h-110));
+    if (!focusId) goal.r = HOME.r;
+    wake();
+  }
+  document.addEventListener("visibilitychange", () => {
+    lastDraw = null;
+    sampleStart = performance.now();
+    healthy = draws = 0;
+    if (!document.hidden) wake();
+  });
+  addEventListener("resize", resize); resize();
+  // pointer
+  let down = null;
+  canvas.addEventListener("pointermove", e => { mx = e.clientX / innerWidth * 2 - 1; my = e.clientY / innerHeight * 2 - 1;
+    if (touches.has(e.pointerId)) { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (pinch && touches.size >= 2) { const [a, b] = [...touches.values()]; userR = Math.max(-18, Math.min(14, pinch.r - (Math.hypot(a.x - b.x, a.y - b.y) - pinch.d) * .06)); return; } }
+    if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y, tch = e.pointerType === "touch", sx = tch ? .011 : .005, sy = tch ? .006 : .003, lim = tch ? .9 : .6; if (Math.hypot(dx, dy) > 6) down.drag = true; if (down.drag) { document.body.classList.add("dragging"); userTh = Math.max(-lim, Math.min(lim, down.th - dx * sx)); userPh = Math.max(-.25, Math.min(tch ? .42 : .3, down.ph + dy * sy)); } return; }
+    ptr.set(mx, -my); ray.setFromCamera(ptr, camera); const h = ray.intersectObjects(hits)[0]; hoverId = h ? h.object.userData.id : null; document.body.classList.toggle("hovering", !!hoverId); });
+  // 手机：两根手指捏合 = 拉近 / 拉远
+  const touches = new Map(); let pinch = null;
+  canvas.addEventListener("pointerdown", e => {
+    if (e.pointerType === "touch") { touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (touches.size === 2) { const [a, b] = [...touches.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), r: userR }; down = null; document.body.classList.remove("dragging"); return; } }
+    down = { x: e.clientX, y: e.clientY, th: userTh, ph: userPh };
+  });
+  const endTouch = e => { touches.delete(e.pointerId); if (touches.size < 2) pinch = null; };
+  addEventListener("pointerup", endTouch);
+  addEventListener("pointercancel", e => { endTouch(e); down = null; document.body.classList.remove("dragging"); });
+  addEventListener("pointerup", e => { const wasDrag = down && down.drag; down = null; document.body.classList.remove("dragging"); if (wasDrag || e.target !== canvas) return;
+    ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight * 2 - 1)); ray.setFromCamera(ptr, camera); const h = ray.intersectObjects(hits)[0];
+    if (h) { if (h.object.userData.id === "__me") say(pick((SITE.avatar && SITE.avatar.lines) || ["你好呀～"])); else goTo(h.object.userData.id); } });
+  canvas.addEventListener("wheel", e => { if (focusId) return; userR = Math.max(-8, Math.min(10, userR + e.deltaY * .01)); }, { passive: true });
+  // avatar speech bubble
+  const bub = $("#mebub"); let bubT = 0;
+  function say(t, ms = 3200) { bub.textContent = t; bub.classList.add("show"); bubT = performance.now() + ms; }
+  // night mode
+  let night = !!P.night, nk = night ? 1 : 0;
+  function setNight(on) { night = on; state.windows.forEach(w => { w.m.map = on ? w.night : w.day; w.m.needsUpdate = true; }); }
+  if (night) { document.body.classList.add("night"); $("#daynight").textContent = "☀"; setNight(true); }
+
+  SCENE_API = {
+    translate(){
+      for(const it of Object.values(items))localizeTag(it.tag,it.m.id);
+      measureTags();wake();
+    },
+    focus(id) {
+      wake();
+      const it = items[id]; focusId = id;
+      if (!it) { goal = Object.assign({}, HOME, { t: HOME.t.clone(), r: HOME.r + 3 }); return reduced ? 0 : 250; }
+      goal = { t: it.view.t.clone(), r: it.view.r, th: it.view.th, ph: it.view.ph };
+      userTh = userPh = userR = 0;
+      Object.values(items).forEach(x => x.tag.classList.toggle("on", x.m.id === id));
+      return reduced ? 0 : 650;
+    },
+    home() { wake(); focusId = null; goal = Object.assign({}, HOME, { t: HOME.t.clone() }); Object.values(items).forEach(x => x.tag.classList.remove("on")); },
+    night(on) { wake(); setNight(on); }
+  };
+  setNight(night);
+
+  // loop
+  let t = 0, blinkAt = 2;
+  const tagPos = [];
+  function loop(now) {
+    requestAnimationFrame(loop);
+    if (document.hidden || now + .5 < nextDraw) return;
+    const reading = openId && (reduced || now - motionStart >= 1500);
+    if (reading) { sampleStart = now; draws = healthy = 0; }
+    else measure(now);
+    const q = levels[level], interval = 1000 / (reading ? 12 : q.fps);
+    // 保留调度余量，避免在 60Hz/高刷屏上因取整多跳一帧。
+    nextDraw = (now - nextDraw >= interval ? now : nextDraw) + interval;
+    // 只在真正绘制时累计时间，长时间停顿单独限幅。
+    const dt = lastDraw === null ? 0 : Math.min((now - lastDraw) / 1000, .15);
+    lastDraw = now;
+    t += dt;
+    // 从阅读状态唤醒时，不把点击前的空闲时间算进新镜头的第一步。
+    const motionDt = Math.min(dt, Math.max(0, now - motionStart) / 1000);
+    const k = reduced ? 1 : 1 - Math.exp(-motionDt * ((down && down.drag) || pinch ? 9 : 3.2));
+    const par = (hoverTag || down || focusId) ? 0 : .4;
+    cam.t.lerp(goal.t, k); cam.r += (goal.r + (focusId ? 0 : userR) - cam.r) * k;
+    cam.th += (goal.th + (focusId ? 0 : userTh) + mx * .12 * par - cam.th) * k; cam.ph += (goal.ph + (focusId ? 0 : userPh) - my * .06 * par - cam.ph) * k;
+    camera.position.set(cam.t.x + cam.r * Math.cos(cam.ph) * Math.sin(cam.th), cam.t.y + cam.r * Math.sin(cam.ph), cam.t.z + cam.r * Math.cos(cam.ph) * Math.cos(cam.th)); camera.lookAt(cam.t);
+    // night lerp
+    nk += ((night ? 1 : 0) - nk) * k; hemi.intensity = .5 - nk * .22; sun.intensity = .62 - nk * .38; lamps.forEach(l => l.intensity = nk * 1.42);
+    state.bulbs.forEach((m, i) => m.color.setHSL(.12, .9, .82 + nk * .1 * Math.sin(t * 2 + i)));
+    S.lampBulbs.forEach(b => b.material.color.set(nk > .5 ? "#FFE29A" : "#FFF6E0"));
+    // hover lift
+    Object.values(items).forEach(it => { const on = hoverId === it.m.id || hoverTag === it.m.id || focusId === it.m.id; it.h += ((on ? 1 : 0) - it.h) * Math.min(1, dt * 10); it.s.obj.position.y = it.base.y + it.h * .14; });
+    S.spin.forEach(o => o.rotation.y += dt * .6);
+    steam.forEach(s => { const q = (t * .35 + s.userData.k) % 1, p = s.userData.p; s.position.set(p[0] + Math.sin(q * 6 + s.userData.k * 9) * .12, p[1] + q * 1.4, p[2]); s.material.opacity = .5 * Math.sin(q * Math.PI); s.scale.setScalar(.3 + q * .5); });
+    dust.rotation.y = t * .01; state.anim.forEach(f => f(t));
+    // avatar idle
+    const u = av.userData; u.body.position.y = Math.sin(t * 2.2) * .03; u.arms.forEach((a, i) => a.rotation.x = Math.sin(t * 2.2 + i * Math.PI) * .08);
+    let face = HOME.th; if (focusId && items[focusId]) { const c = items[focusId].view.t; face = Math.atan2(c.x - AVP[0], c.z - AVP[2]); } else face = Math.atan2(camera.position.x - AVP[0], camera.position.z - AVP[2]);
+    let dA = face - av.rotation.y; dA = Math.atan2(Math.sin(dA), Math.cos(dA)); av.rotation.y += dA * Math.min(1, dt * 4);
+    if (t > blinkAt) { u.eyes.forEach(e => e.scale.y = .15); if (t > blinkAt + .12) { u.eyes.forEach(e => e.scale.y = 1.25); blinkAt = t + 2 + Math.random() * 3; } }
+    renderer.shadowMap.needsUpdate = shadowFrame++ % q.every === 0;
+    renderer.render(scene, camera);
+    if (openId) {
+      if (bubT) { bub.classList.remove("show"); bubT = 0; }
+      return; // 面板已遮住标签，无需投影和排版
+    }
+    // tags (screen space, keep away from nav, push apart when overlapping)
+    const W = innerWidth, H = innerHeight, top = isPhone() ? 70 : 96, bottom = isPhone() ? H - 80 : H - 20; tagPos.length = 0;
+    Object.values(items).forEach(it => { const v = it.anchor.clone(); v.y += it.h * .14; v.project(camera); const vis = v.z < 1; let x = (v.x * .5 + .5) * W, y = (-v.y * .5 + .5) * H; const edge=it.width/2+6; x = Math.max(edge, Math.min(W-edge, x)); y = Math.max(top, Math.min(bottom, y)); tagPos.push({ it, x, y, vis, edge }); });
+    for (let pass = 0; pass < 6; pass++) for (let i = 0; i < tagPos.length; i++) for (let j = i + 1; j < tagPos.length; j++) { const a = tagPos[i], b = tagPos[j]; const gap = a.edge+b.edge; if (Math.abs(a.y - b.y) < 36 && Math.abs(a.x - b.x) < gap) { const push = (gap - Math.abs(a.x - b.x)) / 2 + .5, s = a.x <= b.x ? -1 : 1; a.x=Math.min(W-a.edge,Math.max(a.edge,a.x+s*push)); b.x=Math.min(W-b.edge,Math.max(b.edge,b.x-s*push)); } }
+    tagPos.forEach(p => { p.it.tag.style.translate = `${p.x}px ${p.y}px`; p.it.tag.style.opacity = p.vis ? "" : "0"; p.it.tag.classList.toggle("on", hoverId === p.it.m.id || focusId === p.it.m.id); });
+    // bubble above avatar head
+    if (bub.classList.contains("show")) { const v = new T.Vector3(av.position.x, 3.0, av.position.z).project(camera); bub.style.left = (v.x * .5 + .5) * W + "px"; bub.style.top = (-v.y * .5 + .5) * H + "px"; if (performance.now() > bubT) bub.classList.remove("show"); }
+  }
+  LOADER.to(.95); requestAnimationFrame(loop);
+  setTimeout(()=>LOADER.done(),300);
+  return true;
+}
+
+/* =====================================================================
+   8. 启动
+   ===================================================================== */
+(async () => {
+  let ok = false; try { ok = await boot3D(); } catch (e) { console.error(e); ok = false; }
+  if (!ok) { document.body.classList.add("flat"); LOADER.done(); }
+  if (/[?&]open=([\w-]+)/.test(location.search)) goTo(RegExp.$1);
+})();
+
+</script>
+</body>
+</html>
